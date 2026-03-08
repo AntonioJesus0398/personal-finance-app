@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:mis_finanzas/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
@@ -12,6 +13,14 @@ class TransactionsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Transacciones')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => showDialog(
+          context: context,
+          builder: (_) => const TransactionFormDialog(),
+        ),
+        tooltip: 'Nueva transacción',
+        child: const Icon(Icons.add),
+      ),
       body: transactionsAsync.when(
         data: (transactions) => transactions.isEmpty
             ? const Center(child: Text('No hay transacciones registradas'))

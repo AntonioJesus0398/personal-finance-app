@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mis_finanzas/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:mis_finanzas/features/transactions/presentation/screens/transactions_screen.dart';
+
+/// Application route names.
+class AppRoutes {
+  AppRoutes._();
+
+  static const dashboard = '/';
+  static const transactions = '/transactions';
+}
+
+final appRouter = GoRouter(
+  initialLocation: AppRoutes.dashboard,
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => _AppShell(child: child),
+      routes: [
+        GoRoute(
+          path: AppRoutes.dashboard,
+          builder: (context, state) => const DashboardScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.transactions,
+          builder: (context, state) => const TransactionsScreen(),
+        ),
+      ],
+    ),
+  ],
+);
+
+class _AppShell extends StatelessWidget {
+  final Widget child;
+
+  const _AppShell({required this.child});
+
+  int _locationToIndex(BuildContext context) {
+    final location = GoRouterState.of(context).uri.toString();
+    if (location.startsWith(AppRoutes.transactions)) return 1;
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _locationToIndex(context),
+            onDestinationSelected: (index) {
+              switch (index) {
+                case 0:
+                  context.go(AppRoutes.dashboard);
+                case 1:
+                  context.go(AppRoutes.transactions);
+              }
+            },
+            labelType: NavigationRailLabelType.all,
+            destinations: const [
+              NavigationRailDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard),
+                label: Text('Resumen'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: Text('Transacciones'),
+              ),
+            ],
+          ),
+          const VerticalDivider(thickness: 1, width: 1),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}

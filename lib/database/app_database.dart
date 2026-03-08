@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import 'tables/categories_table.dart';
+import 'tables/transactions_table.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(tables: [CategoriesTable, TransactionsTable])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
+
+  // Used for testing — accepts an in-memory database executor.
+  AppDatabase.forTesting(super.executor);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+          await _seedDefaultCategories();
+        },
+      );
+
+  Future<void> _seedDefaultCategories() async {
+    final now = DateTime.now();
+    final defaults = [
+      CategoriesTableCompanion.insert(
+        id: 'cat-food',
+        name: 'Alimentación',
+        type: 'expense',
+        colorValue: 0xFFE53935,
+        icon: 'restaurant',
+        createdAt: now,
+      ),
+      CategoriesTableCompanion.insert(
+        id: 'cat-transport',
+        name: 'Transporte',
+        type: 'expense',
+        colorValue: 0xFF1E88E5,
+        icon: 'directions_car',
+        createdAt: now,
+      ),
+      CategoriesTableCompanion.insert(
+        id: 'cat-health',
+        name: 'Salud',
+        type: 'expense',
+        colorValue: 0xFF43A047,
+        icon: 'local_hospital',
+        createdAt: now,
+      ),
+      CategoriesTableCompanion.insert(
+        id: 'cat-entertainment',
+        name: 'Entretenimiento',
+        type: 'expense',
+        colorValue: 0xFF8E24AA,
+        icon: 'movie',
+        createdAt: now,
+      ),
+      CategoriesTableCompanion.insert(
+        id: 'cat-salary',
+        name: 'Salario',
+        type: 'income',
+        colorValue: 0xFF00897B,
+        icon: 'work',
+        createdAt: now,
+      ),
+      CategoriesTableCompanion.insert(
+        id: 'cat-other-income',
+        name: 'Otros ingresos',
+        type: 'income',
+        colorValue: 0xFF6D4C41,
+        icon: 'attach_money',
+        createdAt: now,
+      ),
+    ];
+
+    for (final cat in defaults) {
+      await into(categoriesTable).insert(cat);
+    }
+  }
+}
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File(p.join(dir.path, 'mis_finanzas.db'));
+    return NativeDatabase.createInBackground(file);
+  });
+}

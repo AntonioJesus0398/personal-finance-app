@@ -1,0 +1,61 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'database/app_database.dart';
+import 'features/categories/data/datasources/category_datasource.dart';
+import 'features/categories/data/datasources/drift_category_datasource.dart';
+import 'features/categories/data/repositories/category_repository_impl.dart';
+import 'features/categories/domain/repositories/category_repository.dart';
+import 'features/categories/domain/usecases/get_categories.dart';
+import 'features/transactions/data/datasources/drift_transaction_datasource.dart';
+import 'features/transactions/data/datasources/transaction_datasource.dart';
+import 'features/transactions/data/repositories/transaction_repository_impl.dart';
+import 'features/transactions/domain/repositories/transaction_repository.dart';
+import 'features/transactions/domain/usecases/create_transaction.dart';
+import 'features/transactions/domain/usecases/delete_transaction.dart';
+import 'features/transactions/domain/usecases/get_transactions.dart';
+
+// ── Database ──────────────────────────────────────────────────────────────────
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+// ── Data sources ──────────────────────────────────────────────────────────────
+
+final transactionDataSourceProvider = Provider<TransactionDataSource>((ref) {
+  return DriftTransactionDataSource(ref.read(databaseProvider));
+});
+
+final categoryDataSourceProvider = Provider<CategoryDataSource>((ref) {
+  return DriftCategoryDataSource(ref.read(databaseProvider));
+});
+
+// ── Repositories ──────────────────────────────────────────────────────────────
+
+final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
+  return TransactionRepositoryImpl(ref.read(transactionDataSourceProvider));
+});
+
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  return CategoryRepositoryImpl(ref.read(categoryDataSourceProvider));
+});
+
+// ── Use cases ─────────────────────────────────────────────────────────────────
+
+final getTransactionsProvider = Provider<GetTransactions>((ref) {
+  return GetTransactions(ref.read(transactionRepositoryProvider));
+});
+
+final createTransactionProvider = Provider<CreateTransaction>((ref) {
+  return CreateTransaction(ref.read(transactionRepositoryProvider));
+});
+
+final deleteTransactionProvider = Provider<DeleteTransaction>((ref) {
+  return DeleteTransaction(ref.read(transactionRepositoryProvider));
+});
+
+final getCategoriesProvider = Provider<GetCategories>((ref) {
+  return GetCategories(ref.read(categoryRepositoryProvider));
+});

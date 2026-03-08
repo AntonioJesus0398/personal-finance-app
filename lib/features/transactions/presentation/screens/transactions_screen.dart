@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
+import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
+
+class TransactionsScreen extends ConsumerWidget {
+  const TransactionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final transactionsAsync = ref.watch(transactionsStreamProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Transacciones')),
+      body: transactionsAsync.when(
+        data: (transactions) => transactions.isEmpty
+            ? const Center(child: Text('No hay transacciones registradas'))
+            : ListView.builder(
+                itemCount: transactions.length,
+                itemBuilder: (context, index) =>
+                    _TransactionTile(transaction: transactions[index]),
+              ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+      ),
+    );
+  }
+}
+
+class _TransactionTile extends ConsumerWidget {
+  final Transaction transaction;
+
+  const _TransactionTile({required this.transaction});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final color = transaction.isIncome ? Colors.green : Theme.of(context).colorScheme.error;
+
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.1),
+        child: Icon(
+          transaction.isIncome ? Icons.add : Icons.remove,
+          color: color,
+        ),
+      ),
+      title: Text(transaction.description),
+      subtitle: Text(
+        '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}',
+      ),
+      trailing: Text(
+        '${transaction.isExpense ? '-' : '+'}\$${transaction.amount.toStringAsFixed(2)}',
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: 16,
+        ),
+      ),
+      onLongPress: () => _confirmDelete(context, ref),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar transacción'),
+        content: Text('¿Eliminar "${transaction.description}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(transactionsNotifierProvider.notifier).remove(transaction.id);
+    }
+  }
+}

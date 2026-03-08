@@ -5,7 +5,10 @@ import 'features/categories/data/datasources/category_datasource.dart';
 import 'features/categories/data/datasources/drift_category_datasource.dart';
 import 'features/categories/data/repositories/category_repository_impl.dart';
 import 'features/categories/domain/repositories/category_repository.dart';
+import 'features/categories/domain/usecases/create_category.dart';
+import 'features/categories/domain/usecases/delete_category.dart';
 import 'features/categories/domain/usecases/get_categories.dart';
+import 'features/categories/domain/usecases/update_category.dart';
 import 'features/transactions/data/datasources/drift_transaction_datasource.dart';
 import 'features/transactions/data/datasources/transaction_datasource.dart';
 import 'features/transactions/data/repositories/transaction_repository_impl.dart';
@@ -58,4 +61,16 @@ final deleteTransactionProvider = Provider<DeleteTransaction>((ref) {
 
 final getCategoriesProvider = Provider<GetCategories>((ref) {
   return GetCategories(ref.read(categoryRepositoryProvider));
+});
+
+final createCategoryProvider = Provider<CreateCategory>((ref) {
+  return CreateCategory(ref.read(categoryRepositoryProvider));
+});
+
+final updateCategoryProvider = Provider<UpdateCategory>((ref) {
+  return UpdateCategory(ref.read(categoryRepositoryProvider));
+});
+
+final deleteCategoryProvider = Provider<DeleteCategory>((ref) {
+  return DeleteCategory(ref.read(categoryRepositoryProvider));
 });

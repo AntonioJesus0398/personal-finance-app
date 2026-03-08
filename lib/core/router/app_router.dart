@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mis_finanzas/features/categories/presentation/screens/categories_screen.dart';
 import 'package:mis_finanzas/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:mis_finanzas/features/transactions/presentation/screens/transactions_screen.dart';
 
@@ -9,6 +10,7 @@ class AppRoutes {
 
   static const dashboard = '/';
   static const transactions = '/transactions';
+  static const categories = '/categories';
 }
 
 final appRouter = GoRouter(
@@ -25,6 +27,10 @@ final appRouter = GoRouter(
           path: AppRoutes.transactions,
           builder: (context, state) => const TransactionsScreen(),
         ),
+        GoRoute(
+          path: AppRoutes.categories,
+          builder: (context, state) => const CategoriesScreen(),
+        ),
       ],
     ),
   ],
@@ -38,6 +44,7 @@ class _AppShell extends StatelessWidget {
   int _locationToIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith(AppRoutes.transactions)) return 1;
+    if (location.startsWith(AppRoutes.categories)) return 2;
     return 0;
   }
 
@@ -54,6 +61,8 @@ class _AppShell extends StatelessWidget {
                   context.go(AppRoutes.dashboard);
                 case 1:
                   context.go(AppRoutes.transactions);
+                case 2:
+                  context.go(AppRoutes.categories);
               }
             },
             labelType: NavigationRailLabelType.all,
@@ -67,6 +76,11 @@ class _AppShell extends StatelessWidget {
                 icon: Icon(Icons.receipt_long_outlined),
                 selectedIcon: Icon(Icons.receipt_long),
                 label: Text('Transacciones'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.category_outlined),
+                selectedIcon: Icon(Icons.category),
+                label: Text('Categorías'),
               ),
             ],
           ),

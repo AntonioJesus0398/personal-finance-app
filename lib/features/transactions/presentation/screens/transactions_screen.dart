@@ -55,10 +55,11 @@ class _TransactionTile extends ConsumerWidget {
       ),
       title: Text(transaction.description),
       subtitle: Text(
-        '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}',
+        '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
+        ' · ${transaction.currency}',
       ),
       trailing: Text(
-        '${transaction.isExpense ? '-' : '+'}\$${transaction.amount.toStringAsFixed(2)}',
+        '${transaction.isExpense ? '-' : '+'}${transaction.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.bold,

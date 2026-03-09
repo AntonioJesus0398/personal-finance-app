@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mis_finanzas/core/constants/currencies.dart';
 import 'package:mis_finanzas/features/categories/domain/entities/category.dart';
 import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
@@ -25,6 +26,7 @@ class _TransactionFormDialogState
   TransactionType _type = TransactionType.expense;
   Category? _selectedCategory;
   DateTime _selectedDate = DateTime.now();
+  Currency _selectedCurrency = kSupportedCurrencies.first;
   bool _isSaving = false;
 
   @override
@@ -61,6 +63,7 @@ class _TransactionFormDialogState
       id: const Uuid().v4(),
       description: _descriptionController.text.trim(),
       amount: double.parse(_amountController.text.trim()),
+      currency: _selectedCurrency.code,
       type: _type,
       categoryId: _selectedCategory!.id,
       date: _selectedDate,
@@ -109,138 +112,177 @@ class _TransactionFormDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          Text(
-            'Nueva transacción',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 20),
-
-          // Type toggle
-          SegmentedButton<TransactionType>(
-            segments: const [
-              ButtonSegment(
-                value: TransactionType.expense,
-                label: Text('Gasto'),
-                icon: Icon(Icons.arrow_upward),
-              ),
-              ButtonSegment(
-                value: TransactionType.income,
-                label: Text('Ingreso'),
-                icon: Icon(Icons.arrow_downward),
-              ),
-            ],
-            selected: {_type},
-            onSelectionChanged: (value) => setState(() {
-              _type = value.first;
-              _selectedCategory = null;
-            }),
-          ),
-          const SizedBox(height: 16),
-
-          // Description
-          TextFormField(
-            controller: _descriptionController,
-            decoration: const InputDecoration(
-              labelText: 'Descripción',
-              border: OutlineInputBorder(),
+            Text(
+              'Nueva transacción',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
-            autofocus: true,
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 20),
 
-          // Amount
-          TextFormField(
-            controller: _amountController,
-            decoration: const InputDecoration(
-              labelText: 'Monto',
-              border: OutlineInputBorder(),
-              prefixText: '\$ ',
+            // Type toggle
+            SegmentedButton<TransactionType>(
+              segments: const [
+                ButtonSegment(
+                  value: TransactionType.expense,
+                  label: Text('Gasto'),
+                  icon: Icon(Icons.arrow_upward),
+                ),
+                ButtonSegment(
+                  value: TransactionType.income,
+                  label: Text('Ingreso'),
+                  icon: Icon(Icons.arrow_downward),
+                ),
+              ],
+              selected: {_type},
+              onSelectionChanged: (value) => setState(() {
+                _type = value.first;
+                _selectedCategory = null;
+              }),
             ),
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
-            validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'Campo requerido';
-              final n = double.tryParse(v.trim());
-              if (n == null || n <= 0) return 'Ingresa un monto válido';
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 16),
 
-          // Category
-          DropdownButtonFormField<Category>(
-            initialValue: _selectedCategory,
-            decoration: const InputDecoration(
-              labelText: 'Categoría',
-              border: OutlineInputBorder(),
-            ),
-            items: filteredCategories
-                .map(
-                  (c) => DropdownMenuItem(
-                    value: c,
-                    child: Text(c.name),
-                  ),
-                )
-                .toList(),
-            onChanged: (c) => setState(() => _selectedCategory = c),
-            validator: (v) => v == null ? 'Selecciona una categoría' : null,
-          ),
-          const SizedBox(height: 12),
-
-          // Date picker
-          InkWell(
-            onTap: _pickDate,
-            borderRadius: BorderRadius.circular(4),
-            child: InputDecorator(
+            // Description
+            TextFormField(
+              controller: _descriptionController,
               decoration: const InputDecoration(
-                labelText: 'Fecha',
+                labelText: 'Descripción',
                 border: OutlineInputBorder(),
-                suffixIcon: Icon(Icons.calendar_today),
               ),
-              child: Text(
-                '${_selectedDate.day.toString().padLeft(2, '0')}/'
-                '${_selectedDate.month.toString().padLeft(2, '0')}/'
-                '${_selectedDate.year}',
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
+              autofocus: true,
+            ),
+            const SizedBox(height: 12),
+
+            // Amount + currency row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Currency dropdown (compact)
+                SizedBox(
+                  width: 155,
+                  child: DropdownButtonFormField<Currency>(
+                    initialValue: _selectedCurrency,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Moneda',
+                      border: OutlineInputBorder(),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                    ),
+                    items: kSupportedCurrencies
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(
+                              '${c.code} ${c.symbol}',
+                              style: const TextStyle(fontSize: 13),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (c) {
+                      if (c != null) setState(() => _selectedCurrency = c);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Amount field
+                Expanded(
+                  child: TextFormField(
+                    controller: _amountController,
+                    decoration: InputDecoration(
+                      labelText: 'Monto',
+                      border: const OutlineInputBorder(),
+                      prefixText: '${_selectedCurrency.symbol} ',
+                    ),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Campo requerido';
+                      final n = double.tryParse(v.trim());
+                      if (n == null || n <= 0) return 'Ingresa un monto válido';
+                      return null;
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Category
+            DropdownButtonFormField<Category>(
+              initialValue: _selectedCategory,
+              decoration: const InputDecoration(
+                labelText: 'Categoría',
+                border: OutlineInputBorder(),
+              ),
+              items: filteredCategories
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(c.name),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (c) => setState(() => _selectedCategory = c),
+              validator: (v) => v == null ? 'Selecciona una categoría' : null,
+            ),
+            const SizedBox(height: 12),
+
+            // Date picker
+            InkWell(
+              onTap: _pickDate,
+              borderRadius: BorderRadius.circular(4),
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Fecha',
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
+                ),
+                child: Text(
+                  '${_selectedDate.day.toString().padLeft(2, '0')}/'
+                  '${_selectedDate.month.toString().padLeft(2, '0')}/'
+                  '${_selectedDate.year}',
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          // Notes
-          TextFormField(
-            controller: _notesController,
-            decoration: const InputDecoration(
-              labelText: 'Notas (opcional)',
-              border: OutlineInputBorder(),
+            // Notes
+            TextFormField(
+              controller: _notesController,
+              decoration: const InputDecoration(
+                labelText: 'Notas (opcional)',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 2,
             ),
-            maxLines: 2,
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-                child: const Text('Cancelar'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _isSaving ? null : () => _submit(allCategories),
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Guardar'),
-              ),
-            ],
-          ),
-        ],
+            // Actions
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed:
+                      _isSaving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Cancelar'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _isSaving ? null : () => _submit(allCategories),
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Guardar'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

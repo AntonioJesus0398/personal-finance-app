@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mis_finanzas/core/constants/currencies.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 
@@ -26,51 +27,116 @@ class _DashboardContent extends StatelessWidget {
 
   const _DashboardContent({required this.transactions});
 
-  double get totalIncome => transactions
-      .where((t) => t.isIncome)
-      .fold(0.0, (sum, t) => sum + t.amount);
+  /// Returns the set of distinct currencies used in the transactions.
+  Set<String> get _currencies =>
+      transactions.map((t) => t.currency).toSet();
 
-  double get totalExpenses => transactions
-      .where((t) => t.isExpense)
-      .fold(0.0, (sum, t) => sum + t.amount);
+  bool get _isMultiCurrency => _currencies.length > 1;
 
-  double get balance => totalIncome - totalExpenses;
+  /// Totals grouped by currency code.
+  Map<String, double> _totals(bool income) {
+    final result = <String, double>{};
+    for (final t in transactions.where((t) => t.isIncome == income)) {
+      result[t.currency] = (result[t.currency] ?? 0) + t.amount;
+    }
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final incomeTotals = _totals(true);
+    final expenseTotals = _totals(false);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SummaryCard(
-            label: 'Balance total',
-            amount: balance,
-            color: balance >= 0 ? Colors.green : Colors.red,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryCard(
-                  label: 'Ingresos',
-                  amount: totalIncome,
-                  color: Colors.green,
+          if (_isMultiCurrency)
+            Card(
+              color: colorScheme.secondaryContainer,
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline,
+                        size: 16,
+                        color: colorScheme.onSecondaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Tienes transacciones en múltiples monedas '
+                        '(${_currencies.join(', ')}). '
+                        'Los totales se muestran por moneda.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _SummaryCard(
-                  label: 'Gastos',
-                  amount: totalExpenses,
-                  color: colorScheme.error,
+            ),
+
+          // Summary cards — one per currency
+          ..._currencies.map((currency) {
+            final income = incomeTotals[currency] ?? 0;
+            final expense = expenseTotals[currency] ?? 0;
+            final balance = income - expense;
+            final symbol = symbolFor(currency);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_isMultiCurrency)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6, top: 4),
+                    child: Text(
+                      currency,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelLarge
+                          ?.copyWith(
+                              color: colorScheme.primary),
+                    ),
+                  ),
+                _SummaryCard(
+                  label: 'Balance total',
+                  amount: balance,
+                  symbol: symbol,
+                  color: balance >= 0 ? Colors.green : Colors.red,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SummaryCard(
+                        label: 'Ingresos',
+                        amount: income,
+                        symbol: symbol,
+                        color: Colors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryCard(
+                        label: 'Gastos',
+                        amount: expense,
+                        symbol: symbol,
+                        color: colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            );
+          }),
+
           Text(
             'Últimas transacciones',
             style: Theme.of(context).textTheme.titleMedium,
@@ -91,8 +157,9 @@ class _DashboardContent extends StatelessWidget {
                       color: t.isIncome ? Colors.green : colorScheme.error,
                     ),
                     title: Text(t.description),
+                    subtitle: Text(t.currency),
                     trailing: Text(
-                      '${t.isExpense ? '-' : '+'}\$${t.amount.toStringAsFixed(2)}',
+                      '${t.isExpense ? '-' : '+'}${t.currencySymbol}${t.amount.toStringAsFixed(2)}',
                       style: TextStyle(
                         color: t.isIncome ? Colors.green : colorScheme.error,
                         fontWeight: FontWeight.bold,
@@ -109,11 +176,13 @@ class _DashboardContent extends StatelessWidget {
 class _SummaryCard extends StatelessWidget {
   final String label;
   final double amount;
+  final String symbol;
   final Color color;
 
   const _SummaryCard({
     required this.label,
     required this.amount,
+    required this.symbol,
     required this.color,
   });
 
@@ -128,7 +197,7 @@ class _SummaryCard extends StatelessWidget {
             Text(label, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(
-              '\$${amount.toStringAsFixed(2)}',
+              '$symbol${amount.toStringAsFixed(2)}',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: color,
                     fontWeight: FontWeight.bold,

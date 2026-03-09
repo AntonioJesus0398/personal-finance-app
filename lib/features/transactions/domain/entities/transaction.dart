@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:mis_finanzas/core/constants/currencies.dart';
 
 enum TransactionType { income, expense }
 
@@ -7,6 +8,7 @@ class Transaction extends Equatable {
   final String id;
   final String description;
   final double amount;
+  final String currency;
   final TransactionType type;
   final String categoryId;
   final DateTime date;
@@ -18,6 +20,7 @@ class Transaction extends Equatable {
     required this.id,
     required this.description,
     required this.amount,
+    this.currency = kDefaultCurrency,
     required this.type,
     required this.categoryId,
     required this.date,
@@ -29,10 +32,14 @@ class Transaction extends Equatable {
   bool get isIncome => type == TransactionType.income;
   bool get isExpense => type == TransactionType.expense;
 
+  /// Returns the symbol of the transaction currency (e.g. "$", "€").
+  String get currencySymbol => symbolFor(currency);
+
   Transaction copyWith({
     String? id,
     String? description,
     double? amount,
+    String? currency,
     TransactionType? type,
     String? categoryId,
     DateTime? date,
@@ -44,6 +51,7 @@ class Transaction extends Equatable {
       id: id ?? this.id,
       description: description ?? this.description,
       amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
       type: type ?? this.type,
       categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
@@ -58,6 +66,7 @@ class Transaction extends Equatable {
         id,
         description,
         amount,
+        currency,
         type,
         categoryId,
         date,

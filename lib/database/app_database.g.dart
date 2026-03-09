@@ -458,6 +458,18 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('USD'),
+  );
   static const VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
@@ -518,6 +530,7 @@ class $TransactionsTableTable extends TransactionsTable
     description,
     amount,
     type,
+    currency,
     categoryId,
     date,
     notes,
@@ -567,6 +580,12 @@ class $TransactionsTableTable extends TransactionsTable
       );
     } else if (isInserting) {
       context.missing(_typeMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
     }
     if (data.containsKey('category_id')) {
       context.handle(
@@ -635,6 +654,11 @@ class $TransactionsTableTable extends TransactionsTable
             DriftSqlType.string,
             data['${effectivePrefix}type'],
           )!,
+      currency:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}currency'],
+          )!,
       categoryId:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -674,6 +698,7 @@ class TransactionsTableData extends DataClass
   final String description;
   final double amount;
   final String type;
+  final String currency;
   final String categoryId;
   final DateTime date;
   final String? notes;
@@ -684,6 +709,7 @@ class TransactionsTableData extends DataClass
     required this.description,
     required this.amount,
     required this.type,
+    required this.currency,
     required this.categoryId,
     required this.date,
     this.notes,
@@ -697,6 +723,7 @@ class TransactionsTableData extends DataClass
     map['description'] = Variable<String>(description);
     map['amount'] = Variable<double>(amount);
     map['type'] = Variable<String>(type);
+    map['currency'] = Variable<String>(currency);
     map['category_id'] = Variable<String>(categoryId);
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || notes != null) {
@@ -713,6 +740,7 @@ class TransactionsTableData extends DataClass
       description: Value(description),
       amount: Value(amount),
       type: Value(type),
+      currency: Value(currency),
       categoryId: Value(categoryId),
       date: Value(date),
       notes:
@@ -732,6 +760,7 @@ class TransactionsTableData extends DataClass
       description: serializer.fromJson<String>(json['description']),
       amount: serializer.fromJson<double>(json['amount']),
       type: serializer.fromJson<String>(json['type']),
+      currency: serializer.fromJson<String>(json['currency']),
       categoryId: serializer.fromJson<String>(json['categoryId']),
       date: serializer.fromJson<DateTime>(json['date']),
       notes: serializer.fromJson<String?>(json['notes']),
@@ -747,6 +776,7 @@ class TransactionsTableData extends DataClass
       'description': serializer.toJson<String>(description),
       'amount': serializer.toJson<double>(amount),
       'type': serializer.toJson<String>(type),
+      'currency': serializer.toJson<String>(currency),
       'categoryId': serializer.toJson<String>(categoryId),
       'date': serializer.toJson<DateTime>(date),
       'notes': serializer.toJson<String?>(notes),
@@ -760,6 +790,7 @@ class TransactionsTableData extends DataClass
     String? description,
     double? amount,
     String? type,
+    String? currency,
     String? categoryId,
     DateTime? date,
     Value<String?> notes = const Value.absent(),
@@ -770,6 +801,7 @@ class TransactionsTableData extends DataClass
     description: description ?? this.description,
     amount: amount ?? this.amount,
     type: type ?? this.type,
+    currency: currency ?? this.currency,
     categoryId: categoryId ?? this.categoryId,
     date: date ?? this.date,
     notes: notes.present ? notes.value : this.notes,
@@ -783,6 +815,7 @@ class TransactionsTableData extends DataClass
           data.description.present ? data.description.value : this.description,
       amount: data.amount.present ? data.amount.value : this.amount,
       type: data.type.present ? data.type.value : this.type,
+      currency: data.currency.present ? data.currency.value : this.currency,
       categoryId:
           data.categoryId.present ? data.categoryId.value : this.categoryId,
       date: data.date.present ? data.date.value : this.date,
@@ -799,6 +832,7 @@ class TransactionsTableData extends DataClass
           ..write('description: $description, ')
           ..write('amount: $amount, ')
           ..write('type: $type, ')
+          ..write('currency: $currency, ')
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
           ..write('notes: $notes, ')
@@ -814,6 +848,7 @@ class TransactionsTableData extends DataClass
     description,
     amount,
     type,
+    currency,
     categoryId,
     date,
     notes,
@@ -828,6 +863,7 @@ class TransactionsTableData extends DataClass
           other.description == this.description &&
           other.amount == this.amount &&
           other.type == this.type &&
+          other.currency == this.currency &&
           other.categoryId == this.categoryId &&
           other.date == this.date &&
           other.notes == this.notes &&
@@ -841,6 +877,7 @@ class TransactionsTableCompanion
   final Value<String> description;
   final Value<double> amount;
   final Value<String> type;
+  final Value<String> currency;
   final Value<String> categoryId;
   final Value<DateTime> date;
   final Value<String?> notes;
@@ -852,6 +889,7 @@ class TransactionsTableCompanion
     this.description = const Value.absent(),
     this.amount = const Value.absent(),
     this.type = const Value.absent(),
+    this.currency = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.date = const Value.absent(),
     this.notes = const Value.absent(),
@@ -864,6 +902,7 @@ class TransactionsTableCompanion
     required String description,
     required double amount,
     required String type,
+    this.currency = const Value.absent(),
     required String categoryId,
     required DateTime date,
     this.notes = const Value.absent(),
@@ -883,6 +922,7 @@ class TransactionsTableCompanion
     Expression<String>? description,
     Expression<double>? amount,
     Expression<String>? type,
+    Expression<String>? currency,
     Expression<String>? categoryId,
     Expression<DateTime>? date,
     Expression<String>? notes,
@@ -895,6 +935,7 @@ class TransactionsTableCompanion
       if (description != null) 'description': description,
       if (amount != null) 'amount': amount,
       if (type != null) 'type': type,
+      if (currency != null) 'currency': currency,
       if (categoryId != null) 'category_id': categoryId,
       if (date != null) 'date': date,
       if (notes != null) 'notes': notes,
@@ -909,6 +950,7 @@ class TransactionsTableCompanion
     Value<String>? description,
     Value<double>? amount,
     Value<String>? type,
+    Value<String>? currency,
     Value<String>? categoryId,
     Value<DateTime>? date,
     Value<String?>? notes,
@@ -921,6 +963,7 @@ class TransactionsTableCompanion
       description: description ?? this.description,
       amount: amount ?? this.amount,
       type: type ?? this.type,
+      currency: currency ?? this.currency,
       categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
       notes: notes ?? this.notes,
@@ -944,6 +987,9 @@ class TransactionsTableCompanion
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
@@ -973,6 +1019,7 @@ class TransactionsTableCompanion
           ..write('description: $description, ')
           ..write('amount: $amount, ')
           ..write('type: $type, ')
+          ..write('currency: $currency, ')
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
           ..write('notes: $notes, ')
@@ -1365,6 +1412,7 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
       required String description,
       required double amount,
       required String type,
+      Value<String> currency,
       required String categoryId,
       required DateTime date,
       Value<String?> notes,
@@ -1378,6 +1426,7 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String> description,
       Value<double> amount,
       Value<String> type,
+      Value<String> currency,
       Value<String> categoryId,
       Value<DateTime> date,
       Value<String?> notes,
@@ -1448,6 +1497,11 @@ class $$TransactionsTableTableFilterComposer
 
   ColumnFilters<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1524,6 +1578,11 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
@@ -1590,6 +1649,9 @@ class $$TransactionsTableTableAnnotationComposer
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
@@ -1670,6 +1732,7 @@ class $$TransactionsTableTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<double> amount = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<String> categoryId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -1681,6 +1744,7 @@ class $$TransactionsTableTableTableManager
                 description: description,
                 amount: amount,
                 type: type,
+                currency: currency,
                 categoryId: categoryId,
                 date: date,
                 notes: notes,
@@ -1694,6 +1758,7 @@ class $$TransactionsTableTableTableManager
                 required String description,
                 required double amount,
                 required String type,
+                Value<String> currency = const Value.absent(),
                 required String categoryId,
                 required DateTime date,
                 Value<String?> notes = const Value.absent(),
@@ -1705,6 +1770,7 @@ class $$TransactionsTableTableTableManager
                 description: description,
                 amount: amount,
                 type: type,
+                currency: currency,
                 categoryId: categoryId,
                 date: date,
                 notes: notes,

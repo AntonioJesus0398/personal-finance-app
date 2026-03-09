@@ -1,19 +1,151 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mis_finanzas/core/constants/currencies.dart';
+import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
 import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:mis_finanzas/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
-class TransactionsScreen extends ConsumerWidget {
+const _salaryCategoryId = 'cat-salary';
+
+enum _SortField { date, amount }
+
+// ── Screen ─────────────────────────────────────────────────────────────────
+
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  // Filters
+  DateTime? _dateFrom;
+  DateTime? _dateTo;
+  String? _filterCategoryId;
+  String? _filterCurrency;
+  double? _minAmount;
+  double? _maxAmount;
+  String? _filterEmployerId;
+  bool _showFilters = false;
+
+  // Sort
+  _SortField _sortBy = _SortField.date;
+  bool _sortAsc = false;
+
+  static const _tabs = [
+    (label: 'Todas', icon: Icons.list),
+    (label: 'Gastos', icon: Icons.remove_circle_outline),
+    (label: 'Ingresos', icon: Icons.add_circle_outline),
+    (label: 'Pagos', icon: Icons.work_outline),
+    (label: 'Cambios', icon: Icons.currency_exchange),
+  ];
+
+  int get _activeFilterCount {
+    int n = 0;
+    if (_dateFrom != null || _dateTo != null) n++;
+    if (_filterCategoryId != null) n++;
+    if (_filterCurrency != null) n++;
+    if (_minAmount != null || _maxAmount != null) n++;
+    if (_filterEmployerId != null) n++;
+    return n;
+  }
+
+  void _clearFilters() => setState(() {
+        _dateFrom = null;
+        _dateTo = null;
+        _filterCategoryId = null;
+        _filterCurrency = null;
+        _minAmount = null;
+        _maxAmount = null;
+        _filterEmployerId = null;
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  List<Transaction> _filterByTab(List<Transaction> all, int i) => switch (i) {
+        1 => all.where((t) => t.type == TransactionType.expense).toList(),
+        2 => all.where((t) => t.type == TransactionType.income).toList(),
+        3 => all
+            .where((t) =>
+                t.type == TransactionType.income &&
+                t.categoryId == _salaryCategoryId)
+            .toList(),
+        4 => all.where((t) => t.type == TransactionType.exchange).toList(),
+        _ => all,
+      };
+
+  List<Transaction> _applyFiltersAndSort(List<Transaction> list) {
+    final result = list.where((t) {
+      if (_dateFrom != null && t.date.isBefore(_dateFrom!)) return false;
+      if (_dateTo != null &&
+          t.date.isAfter(_dateTo!.add(const Duration(days: 1)))) {
+        return false;
+      }
+      if (_filterCategoryId != null && t.categoryId != _filterCategoryId) {
+        return false;
+      }
+      if (_filterCurrency != null && t.currency != _filterCurrency) {
+        return false;
+      }
+      if (_minAmount != null && t.amount < _minAmount!) return false;
+      if (_maxAmount != null && t.amount > _maxAmount!) return false;
+      if (_filterEmployerId != null && t.employerId != _filterEmployerId) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    result.sort((a, b) {
+      final cmp = _sortBy == _SortField.date
+          ? a.date.compareTo(b.date)
+          : a.amount.compareTo(b.amount);
+      return _sortAsc ? cmp : -cmp;
+    });
+
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final transactionsAsync = ref.watch(transactionsStreamProvider);
+    final tabIndex = _tabController.index;
+    // Category filter not relevant for "Pagos" (always salary) or "Cambios"
+    final showCategory = tabIndex != 3 && tabIndex != 4;
+    // Employer filter not relevant for "Cambios"
+    final showEmployer = tabIndex != 4;
+    // Limit category list to the type shown in each tab (null = show all)
+    final categoryTypeFilter = switch (tabIndex) {
+      1 => TransactionType.expense,
+      2 => TransactionType.income,
+      _ => null,
+    };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Transacciones')),
+      appBar: AppBar(
+        title: const Text('Transacciones'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs:
+              _tabs.map((t) => Tab(icon: Icon(t.icon), text: t.label)).toList(),
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showDialog(
           context: context,
@@ -22,20 +154,518 @@ class TransactionsScreen extends ConsumerWidget {
         tooltip: 'Nueva transacción',
         child: const Icon(Icons.add),
       ),
-      body: transactionsAsync.when(
-        data: (transactions) => transactions.isEmpty
-            ? const Center(child: Text('No hay transacciones registradas'))
-            : ListView.builder(
-                itemCount: transactions.length,
-                itemBuilder: (context, index) =>
-                    _TransactionTile(transaction: transactions[index]),
+      body: Column(
+        children: [
+          Material(
+            elevation: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                children: [
+                  _SortButton(
+                    tooltip: 'Ordenar por fecha',
+                    icon: Icons.calendar_today,
+                    label: 'Fecha',
+                    active: _sortBy == _SortField.date,
+                    ascending: _sortAsc,
+                    onTap: () => setState(() {
+                      if (_sortBy == _SortField.date) {
+                        _sortAsc = !_sortAsc;
+                      } else {
+                        _sortBy = _SortField.date;
+                        _sortAsc = false;
+                      }
+                    }),
+                  ),
+                  const SizedBox(width: 4),
+                  _SortButton(
+                    tooltip: 'Ordenar por monto',
+                    icon: Icons.attach_money,
+                    label: 'Monto',
+                    active: _sortBy == _SortField.amount,
+                    ascending: _sortAsc,
+                    onTap: () => setState(() {
+                      if (_sortBy == _SortField.amount) {
+                        _sortAsc = !_sortAsc;
+                      } else {
+                        _sortBy = _SortField.amount;
+                        _sortAsc = false;
+                      }
+                    }),
+                  ),
+                  const Spacer(),
+                  Badge(
+                    isLabelVisible: _activeFilterCount > 0,
+                    label: Text('$_activeFilterCount'),
+                    child: TextButton.icon(
+                      icon: Icon(_showFilters
+                          ? Icons.filter_list_off
+                          : Icons.filter_list),
+                      label:
+                          Text(_showFilters ? 'Ocultar filtros' : 'Filtros'),
+                      onPressed: () =>
+                          setState(() => _showFilters = !_showFilters),
+                    ),
+                  ),
+                ],
               ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: _showFilters
+                ? _FiltersPanel(
+                    dateFrom: _dateFrom,
+                    dateTo: _dateTo,
+                    categoryId: _filterCategoryId,
+                    currency: _filterCurrency,
+                    minAmount: _minAmount,
+                    maxAmount: _maxAmount,
+                    employerId: _filterEmployerId,
+                    showCategory: showCategory,
+                    categoryTypeFilter: categoryTypeFilter,
+                    showEmployer: showEmployer,
+                    hasActiveFilters: _activeFilterCount > 0,
+                    onDateChanged: (from, to) =>
+                        setState(() { _dateFrom = from; _dateTo = to; }),
+                    onCategoryChanged: (v) =>
+                        setState(() => _filterCategoryId = v),
+                    onCurrencyChanged: (v) =>
+                        setState(() => _filterCurrency = v),
+                    onAmountChanged: (min, max) =>
+                        setState(() { _minAmount = min; _maxAmount = max; }),
+                    onEmployerChanged: (v) =>
+                        setState(() => _filterEmployerId = v),
+                    onClear: _clearFilters,
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Expanded(
+            child: transactionsAsync.when(
+              data: (transactions) => TabBarView(
+                controller: _tabController,
+                children: List.generate(_tabs.length, (i) {
+                  final filtered = _applyFiltersAndSort(
+                    _filterByTab(transactions, i),
+                  );
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Text('No hay ${_tabs[i].label.toLowerCase()}'),
+                    );
+                  }
+                  return ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) =>
+                        _TransactionTile(transaction: filtered[index]),
+                  );
+                }),
+              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
+
+// ── Sort button ─────────────────────────────────────────────────────────────
+
+class _SortButton extends StatelessWidget {
+  final String tooltip;
+  final String label;
+  final IconData icon;
+  final bool active;
+  final bool ascending;
+  final VoidCallback onTap;
+
+  const _SortButton({
+    required this.tooltip,
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.ascending,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 4),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: color,
+                      fontWeight:
+                          active ? FontWeight.bold : FontWeight.normal)),
+              const SizedBox(width: 2),
+              Icon(
+                active
+                    ? (ascending ? Icons.arrow_upward : Icons.arrow_downward)
+                    : Icons.unfold_more,
+                size: 14,
+                color: color,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Filters panel ───────────────────────────────────────────────────────────
+
+class _FiltersPanel extends ConsumerWidget {
+  final DateTime? dateFrom;
+  final DateTime? dateTo;
+  final String? categoryId;
+  final String? currency;
+  final double? minAmount;
+  final double? maxAmount;
+  final String? employerId;
+  final bool showCategory;
+  final TransactionType? categoryTypeFilter;
+  final bool showEmployer;
+  final bool hasActiveFilters;
+  final void Function(DateTime?, DateTime?) onDateChanged;
+  final ValueChanged<String?> onCategoryChanged;
+  final ValueChanged<String?> onCurrencyChanged;
+  final void Function(double?, double?) onAmountChanged;
+  final ValueChanged<String?> onEmployerChanged;
+  final VoidCallback onClear;
+
+  const _FiltersPanel({
+    required this.dateFrom,
+    required this.dateTo,
+    required this.categoryId,
+    required this.currency,
+    required this.minAmount,
+    required this.maxAmount,
+    required this.employerId,
+    required this.showCategory,
+    required this.categoryTypeFilter,
+    required this.showEmployer,
+    required this.hasActiveFilters,
+    required this.onDateChanged,
+    required this.onCategoryChanged,
+    required this.onCurrencyChanged,
+    required this.onAmountChanged,
+    required this.onEmployerChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allCategories = ref.watch(categoriesStreamProvider).valueOrNull ?? [];
+    final categories = categoryTypeFilter == null
+        ? allCategories
+        : allCategories.where((c) => c.type == categoryTypeFilter).toList();
+    final employers = ref.watch(employersStreamProvider).valueOrNull ?? [];
+
+    return Material(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _DateChip(
+              dateFrom: dateFrom,
+              dateTo: dateTo,
+              onChanged: onDateChanged,
+            ),
+            if (showCategory)
+              _DropdownFilter<String>(
+                label: 'Categoría',
+                value: categories.any((c) => c.id == categoryId)
+                    ? categoryId
+                    : null,
+                items: categories
+                    .map((c) =>
+                        DropdownMenuItem(value: c.id, child: Text(c.name)))
+                    .toList(),
+                onChanged: onCategoryChanged,
+              ),
+            _DropdownFilter<String>(
+              label: 'Moneda',
+              value: currency,
+              items: kSupportedCurrencies
+                  .map((c) => DropdownMenuItem(
+                      value: c.code, child: Text('${c.code} ${c.symbol}')))
+                  .toList(),
+              onChanged: onCurrencyChanged,
+            ),
+            _AmountChip(
+              min: minAmount,
+              max: maxAmount,
+              onChanged: onAmountChanged,
+            ),
+            if (showEmployer && employers.isNotEmpty)
+              _DropdownFilter<String>(
+                label: 'Empleador',
+                value:
+                    employers.any((e) => e.id == employerId) ? employerId : null,
+                items: employers
+                    .map((e) =>
+                        DropdownMenuItem(value: e.id, child: Text(e.name)))
+                    .toList(),
+                onChanged: onEmployerChanged,
+              ),
+            if (hasActiveFilters)
+              TextButton.icon(
+                onPressed: onClear,
+                icon: const Icon(Icons.clear_all, size: 16),
+                label: const Text('Limpiar filtros'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── _DropdownFilter ─────────────────────────────────────────────────────────
+
+class _DropdownFilter<T> extends StatelessWidget {
+  final String label;
+  final T? value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+
+  const _DropdownFilter({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 165,
+      child: DropdownButtonFormField<T>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          contentPadding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+          border: const OutlineInputBorder(),
+          suffixIcon: value != null
+              ? GestureDetector(
+                  onTap: () => onChanged(null),
+                  child: const Icon(Icons.close, size: 16),
+                )
+              : null,
+        ),
+        hint: const Text('Todas'),
+        items: items,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+// ── _DateChip ───────────────────────────────────────────────────────────────
+
+class _DateChip extends StatelessWidget {
+  final DateTime? dateFrom;
+  final DateTime? dateTo;
+  final void Function(DateTime?, DateTime?) onChanged;
+
+  const _DateChip({
+    required this.dateFrom,
+    required this.dateTo,
+    required this.onChanged,
+  });
+
+  bool get _isActive => dateFrom != null || dateTo != null;
+
+  String get _label {
+    String fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
+    if (dateFrom != null && dateTo != null) {
+      return '${fmt(dateFrom!)} – ${fmt(dateTo!)}';
+    }
+    if (dateFrom != null) return 'Desde ${fmt(dateFrom!)}';
+    if (dateTo != null) return 'Hasta ${fmt(dateTo!)}';
+    return 'Fecha';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      avatar: Icon(
+        Icons.date_range,
+        size: 16,
+        color: _isActive ? Theme.of(context).colorScheme.onPrimary : null,
+      ),
+      label: Text(_label),
+      selected: _isActive,
+      showCheckmark: false,
+      deleteIcon: const Icon(Icons.close, size: 14),
+      onDeleted: _isActive ? () => onChanged(null, null) : null,
+      onSelected: (_) async {
+        final range = await showDateRangePicker(
+          context: context,
+          firstDate: DateTime(2020),
+          lastDate: DateTime.now().add(const Duration(days: 365)),
+          initialDateRange: dateFrom != null && dateTo != null
+              ? DateTimeRange(start: dateFrom!, end: dateTo!)
+              : null,
+        );
+        if (range != null) onChanged(range.start, range.end);
+      },
+    );
+  }
+}
+
+// ── _AmountChip ─────────────────────────────────────────────────────────────
+
+class _AmountChip extends StatelessWidget {
+  final double? min;
+  final double? max;
+  final void Function(double?, double?) onChanged;
+
+  const _AmountChip({
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  bool get _isActive => min != null || max != null;
+
+  String get _label {
+    if (min != null && max != null) {
+      return '${min!.toStringAsFixed(0)} – ${max!.toStringAsFixed(0)}';
+    }
+    if (min != null) return '≥ ${min!.toStringAsFixed(0)}';
+    if (max != null) return '≤ ${max!.toStringAsFixed(0)}';
+    return 'Monto';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      avatar: Icon(
+        Icons.attach_money,
+        size: 16,
+        color: _isActive ? Theme.of(context).colorScheme.onPrimary : null,
+      ),
+      label: Text(_label),
+      selected: _isActive,
+      showCheckmark: false,
+      deleteIcon: const Icon(Icons.close, size: 14),
+      onDeleted: _isActive ? () => onChanged(null, null) : null,
+      onSelected: (_) async {
+        final result = await showDialog<({double? min, double? max})>(
+          context: context,
+          builder: (ctx) => _AmountDialog(initialMin: min, initialMax: max),
+        );
+        if (result != null) onChanged(result.min, result.max);
+      },
+    );
+  }
+}
+
+// ── _AmountDialog ────────────────────────────────────────────────────────────
+
+class _AmountDialog extends StatefulWidget {
+  final double? initialMin;
+  final double? initialMax;
+
+  const _AmountDialog({this.initialMin, this.initialMax});
+
+  @override
+  State<_AmountDialog> createState() => _AmountDialogState();
+}
+
+class _AmountDialogState extends State<_AmountDialog> {
+  late final TextEditingController _minCtrl;
+  late final TextEditingController _maxCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _minCtrl = TextEditingController(
+        text: widget.initialMin?.toStringAsFixed(2) ?? '');
+    _maxCtrl = TextEditingController(
+        text: widget.initialMax?.toStringAsFixed(2) ?? '');
+  }
+
+  @override
+  void dispose() {
+    _minCtrl.dispose();
+    _maxCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Rango de monto'),
+      content: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _minCtrl,
+              decoration: const InputDecoration(labelText: 'Mínimo'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: TextField(
+              controller: _maxCtrl,
+              decoration: const InputDecoration(labelText: 'Máximo'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            (
+              min: double.tryParse(_minCtrl.text),
+              max: double.tryParse(_maxCtrl.text),
+            ),
+          ),
+          child: const Text('Aplicar'),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Transaction tile ─────────────────────────────────────────────────────────
 
 class _TransactionTile extends ConsumerWidget {
   final Transaction transaction;
@@ -79,7 +709,8 @@ class _TransactionTile extends ConsumerWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
-        child: Icon(Icons.currency_exchange, color: scheme.onSecondaryContainer),
+        child:
+            Icon(Icons.currency_exchange, color: scheme.onSecondaryContainer),
       ),
       title: Text(transaction.description),
       subtitle: Row(
@@ -155,7 +786,9 @@ class _TransactionTile extends ConsumerWidget {
       ),
     );
     if (confirmed == true) {
-      await ref.read(transactionsNotifierProvider.notifier).remove(transaction.id);
+      await ref
+          .read(transactionsNotifierProvider.notifier)
+          .remove(transaction.id);
     }
   }
 }

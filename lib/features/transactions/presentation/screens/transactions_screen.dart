@@ -43,7 +43,13 @@ class _TransactionTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final color = transaction.isIncome ? Colors.green : Theme.of(context).colorScheme.error;
+    if (transaction.isExchange) {
+      return _buildExchangeTile(context, ref);
+    }
+
+    final color = transaction.isIncome
+        ? Colors.green
+        : Theme.of(context).colorScheme.error;
 
     return ListTile(
       leading: CircleAvatar(
@@ -76,6 +82,43 @@ class _TransactionTile extends ConsumerWidget {
           color: color,
           fontWeight: FontWeight.bold,
           fontSize: 16,
+        ),
+      ),
+      onLongPress: () => _confirmDelete(context, ref),
+    );
+  }
+
+  Widget _buildExchangeTile(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: scheme.secondaryContainer,
+        child: Icon(Icons.currency_exchange, color: scheme.onSecondaryContainer),
+      ),
+      title: Text(transaction.description),
+      subtitle: Row(
+        children: [
+          Icon(
+            transaction.paymentMethod == PaymentMethod.digital
+                ? Icons.credit_card
+                : Icons.payments,
+            size: 13,
+            color: scheme.outline,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}',
+          ),
+        ],
+      ),
+      trailing: Text(
+        '${transaction.amount.toStringAsFixed(2)} ${transaction.currency}'
+        ' → '
+        '${transaction.toAmount?.toStringAsFixed(2) ?? '?'} ${transaction.toCurrency ?? ''}',
+        style: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
         ),
       ),
       onLongPress: () => _confirmDelete(context, ref),

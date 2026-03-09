@@ -21,6 +21,7 @@ class _TransactionFormDialogState
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
+  final _toAmountController = TextEditingController();
   final _notesController = TextEditingController();
 
   TransactionType _type = TransactionType.expense;
@@ -28,12 +29,16 @@ class _TransactionFormDialogState
   Category? _selectedCategory;
   DateTime _selectedDate = DateTime.now();
   Currency _selectedCurrency = kSupportedCurrencies.first;
+  Currency _toCurrency = kSupportedCurrencies.length > 1
+      ? kSupportedCurrencies[1]
+      : kSupportedCurrencies.first;
   bool _isSaving = false;
 
   @override
   void dispose() {
     _descriptionController.dispose();
     _amountController.dispose();
+    _toAmountController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -50,7 +55,7 @@ class _TransactionFormDialogState
 
   Future<void> _submit(List<Category> categories) async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedCategory == null) {
+    if (_type != TransactionType.exchange && _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Selecciona una categoría')),
       );
@@ -67,13 +72,20 @@ class _TransactionFormDialogState
       currency: _selectedCurrency.code,
       type: _type,
       paymentMethod: _paymentMethod,
-      categoryId: _selectedCategory!.id,
+      categoryId: _type == TransactionType.exchange
+          ? null
+          : _selectedCategory!.id,
       date: _selectedDate,
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
       createdAt: now,
       updatedAt: now,
+      toCurrency:
+          _type == TransactionType.exchange ? _toCurrency.code : null,
+      toAmount: _type == TransactionType.exchange
+          ? double.parse(_toAmountController.text.trim())
+          : null,
     );
 
     await ref.read(transactionsNotifierProvider.notifier).create(transaction);
@@ -106,6 +118,7 @@ class _TransactionFormDialogState
   Widget _buildForm(BuildContext context, List<Category> allCategories) {
     final filteredCategories =
         allCategories.where((c) => c.type == _type).toList();
+    final isExchange = _type == TransactionType.exchange;
 
     return Form(
       key: _formKey,
@@ -132,6 +145,11 @@ class _TransactionFormDialogState
                   value: TransactionType.income,
                   label: Text('Ingreso'),
                   icon: Icon(Icons.arrow_downward),
+                ),
+                ButtonSegment(
+                  value: TransactionType.exchange,
+                  label: Text('Cambio'),
+                  icon: Icon(Icons.currency_exchange),
                 ),
               ],
               selected: {_type},
@@ -175,82 +193,53 @@ class _TransactionFormDialogState
             ),
             const SizedBox(height: 12),
 
-            // Amount + currency row
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Currency dropdown (compact)
-                SizedBox(
-                  width: 155,
-                  child: DropdownButtonFormField<Currency>(
-                    initialValue: _selectedCurrency,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Moneda',
-                      border: OutlineInputBorder(),
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-                    ),
-                    items: kSupportedCurrencies
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(
-                              '${c.code} ${c.symbol}',
-                              style: const TextStyle(fontSize: 13),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (c) {
-                      if (c != null) setState(() => _selectedCurrency = c);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Amount field
-                Expanded(
-                  child: TextFormField(
-                    controller: _amountController,
-                    decoration: InputDecoration(
-                      labelText: 'Monto',
-                      border: const OutlineInputBorder(),
-                      prefixText: '${_selectedCurrency.symbol} ',
-                    ),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Campo requerido';
-                      final n = double.tryParse(v.trim());
-                      if (n == null || n <= 0) return 'Ingresa un monto válido';
-                      return null;
-                    },
-                  ),
-                ),
-              ],
-            ),
+            // Amount fields — exchange shows two rows, otherwise one
+            if (isExchange) ...[
+              _CurrencyAmountRow(
+                label: 'De',
+                selectedCurrency: _selectedCurrency,
+                amountController: _amountController,
+                onCurrencyChanged: (c) =>
+                    setState(() => _selectedCurrency = c),
+              ),
+              const SizedBox(height: 12),
+              _CurrencyAmountRow(
+                label: 'A',
+                selectedCurrency: _toCurrency,
+                amountController: _toAmountController,
+                onCurrencyChanged: (c) => setState(() => _toCurrency = c),
+              ),
+            ] else
+              _CurrencyAmountRow(
+                selectedCurrency: _selectedCurrency,
+                amountController: _amountController,
+                onCurrencyChanged: (c) =>
+                    setState(() => _selectedCurrency = c),
+              ),
             const SizedBox(height: 12),
 
-            // Category
-            DropdownButtonFormField<Category>(
-              initialValue: _selectedCategory,
-              decoration: const InputDecoration(
-                labelText: 'Categoría',
-                border: OutlineInputBorder(),
+            // Category — hidden for exchanges
+            if (!isExchange) ...[
+              DropdownButtonFormField<Category>(
+                initialValue: _selectedCategory,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría',
+                  border: OutlineInputBorder(),
+                ),
+                items: filteredCategories
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(c.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (c) => setState(() => _selectedCategory = c),
+                validator: (v) =>
+                    v == null ? 'Selecciona una categoría' : null,
               ),
-              items: filteredCategories
-                  .map(
-                    (c) => DropdownMenuItem(
-                      value: c,
-                      child: Text(c.name),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (c) => setState(() => _selectedCategory = c),
-              validator: (v) => v == null ? 'Selecciona una categoría' : null,
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
 
             // Date picker
             InkWell(
@@ -307,6 +296,93 @@ class _TransactionFormDialogState
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Reusable currency selector + amount field row.
+class _CurrencyAmountRow extends StatelessWidget {
+  final String? label;
+  final Currency selectedCurrency;
+  final TextEditingController amountController;
+  final ValueChanged<Currency> onCurrencyChanged;
+
+  const _CurrencyAmountRow({
+    this.label,
+    required this.selectedCurrency,
+    required this.amountController,
+    required this.onCurrencyChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              label!,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 155,
+              child: DropdownButtonFormField<Currency>(
+                initialValue: selectedCurrency,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Moneda',
+                  border: OutlineInputBorder(),
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                ),
+                items: kSupportedCurrencies
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(
+                          '${c.code} ${c.symbol}',
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (c) {
+                  if (c != null) onCurrencyChanged(c);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextFormField(
+                controller: amountController,
+                decoration: InputDecoration(
+                  labelText: 'Monto',
+                  border: const OutlineInputBorder(),
+                  prefixText: '${selectedCurrency.symbol} ',
+                ),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Campo requerido';
+                  final n = double.tryParse(v.trim());
+                  if (n == null || n <= 0) return 'Ingresa un monto válido';
+                  return null;
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

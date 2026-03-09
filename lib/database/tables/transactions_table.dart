@@ -15,6 +15,8 @@ class TransactionsTable extends Table {
       text().references(CategoriesTable, #id)();
   DateTimeColumn get date => dateTime()();
   TextColumn get notes => text().nullable()();
+  TextColumn get toCurrency => text().nullable()();
+  RealColumn get toAmount => real().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

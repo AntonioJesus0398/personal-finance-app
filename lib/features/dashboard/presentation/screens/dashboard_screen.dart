@@ -27,16 +27,22 @@ class _DashboardContent extends StatelessWidget {
 
   const _DashboardContent({required this.transactions});
 
-  /// Returns the set of distinct currencies used in the transactions.
-  Set<String> get _currencies =>
-      transactions.map((t) => t.currency).toSet();
+  /// Distinct currencies used in income/expense transactions (exchanges excluded).
+  Set<String> get _currencies => transactions
+      .where((t) => !t.isExchange)
+      .map((t) => t.currency)
+      .toSet();
 
   bool get _isMultiCurrency => _currencies.length > 1;
 
-  /// Totals grouped by currency code.
+  List<Transaction> get _exchanges =>
+      transactions.where((t) => t.isExchange).toList();
+
+  /// Totals grouped by currency code (exchanges excluded).
   Map<String, double> _totals(bool income) {
     final result = <String, double>{};
-    for (final t in transactions.where((t) => t.isIncome == income)) {
+    for (final t in transactions
+        .where((t) => t.isIncome == income && !t.isExchange)) {
       result[t.currency] = (result[t.currency] ?? 0) + t.amount;
     }
     return result;
@@ -47,6 +53,7 @@ class _DashboardContent extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final incomeTotals = _totals(true);
     final expenseTotals = _totals(false);
+    final exchanges = _exchanges;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -100,8 +107,7 @@ class _DashboardContent extends StatelessWidget {
                       style: Theme.of(context)
                           .textTheme
                           .labelLarge
-                          ?.copyWith(
-                              color: colorScheme.primary),
+                          ?.copyWith(color: colorScheme.primary),
                     ),
                   ),
                 _SummaryCard(
@@ -137,6 +143,41 @@ class _DashboardContent extends StatelessWidget {
             );
           }),
 
+          // Recent exchanges section
+          if (exchanges.isNotEmpty) ...[
+            Text(
+              'Cambios recientes',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            ...exchanges.take(5).map(
+                  (t) => Card(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.currency_exchange,
+                        color: colorScheme.primary,
+                      ),
+                      title: Text(t.description),
+                      subtitle: Text(
+                        '${t.date.day}/${t.date.month}/${t.date.year}',
+                      ),
+                      trailing: Text(
+                        '${t.amount.toStringAsFixed(2)} ${t.currency}'
+                        ' → '
+                        '${t.toAmount?.toStringAsFixed(2) ?? '?'} ${t.toCurrency ?? ''}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            const SizedBox(height: 16),
+          ],
+
           Text(
             'Últimas transacciones',
             style: Theme.of(context).textTheme.titleMedium,
@@ -151,21 +192,41 @@ class _DashboardContent extends StatelessWidget {
             )
           else
             ...transactions.take(5).map(
-                  (t) => ListTile(
-                    leading: Icon(
-                      t.isIncome ? Icons.arrow_downward : Icons.arrow_upward,
-                      color: t.isIncome ? Colors.green : colorScheme.error,
-                    ),
-                    title: Text(t.description),
-                    subtitle: Text(t.currency),
-                    trailing: Text(
-                      '${t.isExpense ? '-' : '+'}${t.currencySymbol}${t.amount.toStringAsFixed(2)}',
-                      style: TextStyle(
-                        color: t.isIncome ? Colors.green : colorScheme.error,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                  (t) => t.isExchange
+                      ? ListTile(
+                          leading: Icon(Icons.currency_exchange,
+                              color: colorScheme.primary),
+                          title: Text(t.description),
+                          subtitle: Text(
+                            '${t.date.day}/${t.date.month}/${t.date.year}',
+                          ),
+                          trailing: Text(
+                            '${t.amount.toStringAsFixed(2)} ${t.currency}'
+                            ' → '
+                            '${t.toAmount?.toStringAsFixed(2) ?? '?'} ${t.toCurrency ?? ''}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                        )
+                      : ListTile(
+                          leading: Icon(
+                            t.isIncome
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                            color: t.isIncome ? Colors.green : colorScheme.error,
+                          ),
+                          title: Text(t.description),
+                          subtitle: Text(t.currency),
+                          trailing: Text(
+                            '${t.isExpense ? '-' : '+'}${t.currencySymbol}${t.amount.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              color: t.isIncome
+                                  ? Colors.green
+                                  : colorScheme.error,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                 ),
         ],
       ),

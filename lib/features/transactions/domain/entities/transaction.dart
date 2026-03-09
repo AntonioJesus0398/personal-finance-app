@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:mis_finanzas/core/constants/currencies.dart';
 
-enum TransactionType { income, expense }
+enum TransactionType { income, expense, exchange }
 
 enum PaymentMethod { cash, digital }
 
@@ -13,11 +13,17 @@ class Transaction extends Equatable {
   final String currency;
   final TransactionType type;
   final PaymentMethod paymentMethod;
-  final String categoryId;
+  final String? categoryId; // null for exchange transactions
   final DateTime date;
   final String? notes;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Only set when [type] is [TransactionType.exchange].
+  final String? toCurrency;
+
+  /// Only set when [type] is [TransactionType.exchange].
+  final double? toAmount;
 
   const Transaction({
     required this.id,
@@ -26,15 +32,18 @@ class Transaction extends Equatable {
     this.currency = kDefaultCurrency,
     required this.type,
     this.paymentMethod = PaymentMethod.cash,
-    required this.categoryId,
+    this.categoryId,
     required this.date,
     this.notes,
     required this.createdAt,
     required this.updatedAt,
+    this.toCurrency,
+    this.toAmount,
   });
 
   bool get isIncome => type == TransactionType.income;
   bool get isExpense => type == TransactionType.expense;
+  bool get isExchange => type == TransactionType.exchange;
 
   /// Returns the symbol of the transaction currency (e.g. "$", "€").
   String get currencySymbol => symbolFor(currency);
@@ -51,6 +60,8 @@ class Transaction extends Equatable {
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? toCurrency,
+    double? toAmount,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -64,6 +75,8 @@ class Transaction extends Equatable {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      toCurrency: toCurrency ?? this.toCurrency,
+      toAmount: toAmount ?? this.toAmount,
     );
   }
 
@@ -80,5 +93,7 @@ class Transaction extends Equatable {
         notes,
         createdAt,
         updatedAt,
+        toCurrency,
+        toAmount,
       ];
 }

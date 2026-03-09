@@ -10,16 +10,28 @@ extension TransactionModelMapper on TransactionsTableData {
       description: description,
       amount: amount,
       currency: currency,
-      type: type == 'income' ? TransactionType.income : TransactionType.expense,
-      paymentMethod: paymentMethod == 'digital'
-          ? PaymentMethod.digital
-          : PaymentMethod.cash,
-      categoryId: categoryId,
+      type: _parseType(type),
+      paymentMethod:
+          paymentMethod == 'digital' ? PaymentMethod.digital : PaymentMethod.cash,
+      categoryId: categoryId.isEmpty ? null : categoryId,
       date: date,
       notes: notes,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      toCurrency: toCurrency,
+      toAmount: toAmount,
     );
+  }
+
+  static TransactionType _parseType(String raw) {
+    switch (raw) {
+      case 'income':
+        return TransactionType.income;
+      case 'exchange':
+        return TransactionType.exchange;
+      default:
+        return TransactionType.expense;
+    }
   }
 }
 
@@ -32,12 +44,25 @@ extension TransactionEntityMapper on Transaction {
       currency: Value(currency),
       paymentMethod:
           Value(paymentMethod == PaymentMethod.digital ? 'digital' : 'cash'),
-      type: type == TransactionType.income ? 'income' : 'expense',
-      categoryId: categoryId,
+      type: _typeToString(type),
+      categoryId: categoryId ?? '',
       date: date,
       notes: Value(notes),
       createdAt: createdAt,
       updatedAt: updatedAt,
+      toCurrency: Value(toCurrency),
+      toAmount: Value(toAmount),
     );
+  }
+
+  static String _typeToString(TransactionType t) {
+    switch (t) {
+      case TransactionType.income:
+        return 'income';
+      case TransactionType.exchange:
+        return 'exchange';
+      default:
+        return 'expense';
+    }
   }
 }

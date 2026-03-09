@@ -514,6 +514,28 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _toCurrencyMeta = const VerificationMeta(
+    'toCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> toCurrency = GeneratedColumn<String>(
+    'to_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _toAmountMeta = const VerificationMeta(
+    'toAmount',
+  );
+  @override
+  late final GeneratedColumn<double> toAmount = GeneratedColumn<double>(
+    'to_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -547,6 +569,8 @@ class $TransactionsTableTable extends TransactionsTable
     categoryId,
     date,
     notes,
+    toCurrency,
+    toAmount,
     createdAt,
     updatedAt,
   ];
@@ -631,6 +655,18 @@ class $TransactionsTableTable extends TransactionsTable
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('to_currency')) {
+      context.handle(
+        _toCurrencyMeta,
+        toCurrency.isAcceptableOrUnknown(data['to_currency']!, _toCurrencyMeta),
+      );
+    }
+    if (data.containsKey('to_amount')) {
+      context.handle(
+        _toAmountMeta,
+        toAmount.isAcceptableOrUnknown(data['to_amount']!, _toAmountMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -700,6 +736,14 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      toCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_currency'],
+      ),
+      toAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}to_amount'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -730,6 +774,8 @@ class TransactionsTableData extends DataClass
   final String categoryId;
   final DateTime date;
   final String? notes;
+  final String? toCurrency;
+  final double? toAmount;
   final DateTime createdAt;
   final DateTime updatedAt;
   const TransactionsTableData({
@@ -742,6 +788,8 @@ class TransactionsTableData extends DataClass
     required this.categoryId,
     required this.date,
     this.notes,
+    this.toCurrency,
+    this.toAmount,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -758,6 +806,12 @@ class TransactionsTableData extends DataClass
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || toCurrency != null) {
+      map['to_currency'] = Variable<String>(toCurrency);
+    }
+    if (!nullToAbsent || toAmount != null) {
+      map['to_amount'] = Variable<double>(toAmount);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -776,6 +830,14 @@ class TransactionsTableData extends DataClass
       date: Value(date),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      toCurrency:
+          toCurrency == null && nullToAbsent
+              ? const Value.absent()
+              : Value(toCurrency),
+      toAmount:
+          toAmount == null && nullToAbsent
+              ? const Value.absent()
+              : Value(toAmount),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -796,6 +858,8 @@ class TransactionsTableData extends DataClass
       categoryId: serializer.fromJson<String>(json['categoryId']),
       date: serializer.fromJson<DateTime>(json['date']),
       notes: serializer.fromJson<String?>(json['notes']),
+      toCurrency: serializer.fromJson<String?>(json['toCurrency']),
+      toAmount: serializer.fromJson<double?>(json['toAmount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -813,6 +877,8 @@ class TransactionsTableData extends DataClass
       'categoryId': serializer.toJson<String>(categoryId),
       'date': serializer.toJson<DateTime>(date),
       'notes': serializer.toJson<String?>(notes),
+      'toCurrency': serializer.toJson<String?>(toCurrency),
+      'toAmount': serializer.toJson<double?>(toAmount),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -828,6 +894,8 @@ class TransactionsTableData extends DataClass
     String? categoryId,
     DateTime? date,
     Value<String?> notes = const Value.absent(),
+    Value<String?> toCurrency = const Value.absent(),
+    Value<double?> toAmount = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => TransactionsTableData(
@@ -840,6 +908,8 @@ class TransactionsTableData extends DataClass
     categoryId: categoryId ?? this.categoryId,
     date: date ?? this.date,
     notes: notes.present ? notes.value : this.notes,
+    toCurrency: toCurrency.present ? toCurrency.value : this.toCurrency,
+    toAmount: toAmount.present ? toAmount.value : this.toAmount,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -859,6 +929,9 @@ class TransactionsTableData extends DataClass
           data.categoryId.present ? data.categoryId.value : this.categoryId,
       date: data.date.present ? data.date.value : this.date,
       notes: data.notes.present ? data.notes.value : this.notes,
+      toCurrency:
+          data.toCurrency.present ? data.toCurrency.value : this.toCurrency,
+      toAmount: data.toAmount.present ? data.toAmount.value : this.toAmount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -876,6 +949,8 @@ class TransactionsTableData extends DataClass
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
           ..write('notes: $notes, ')
+          ..write('toCurrency: $toCurrency, ')
+          ..write('toAmount: $toAmount, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -893,6 +968,8 @@ class TransactionsTableData extends DataClass
     categoryId,
     date,
     notes,
+    toCurrency,
+    toAmount,
     createdAt,
     updatedAt,
   );
@@ -909,6 +986,8 @@ class TransactionsTableData extends DataClass
           other.categoryId == this.categoryId &&
           other.date == this.date &&
           other.notes == this.notes &&
+          other.toCurrency == this.toCurrency &&
+          other.toAmount == this.toAmount &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -924,6 +1003,8 @@ class TransactionsTableCompanion
   final Value<String> categoryId;
   final Value<DateTime> date;
   final Value<String?> notes;
+  final Value<String?> toCurrency;
+  final Value<double?> toAmount;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -937,6 +1018,8 @@ class TransactionsTableCompanion
     this.categoryId = const Value.absent(),
     this.date = const Value.absent(),
     this.notes = const Value.absent(),
+    this.toCurrency = const Value.absent(),
+    this.toAmount = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -951,6 +1034,8 @@ class TransactionsTableCompanion
     required String categoryId,
     required DateTime date,
     this.notes = const Value.absent(),
+    this.toCurrency = const Value.absent(),
+    this.toAmount = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -972,6 +1057,8 @@ class TransactionsTableCompanion
     Expression<String>? categoryId,
     Expression<DateTime>? date,
     Expression<String>? notes,
+    Expression<String>? toCurrency,
+    Expression<double>? toAmount,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -986,6 +1073,8 @@ class TransactionsTableCompanion
       if (categoryId != null) 'category_id': categoryId,
       if (date != null) 'date': date,
       if (notes != null) 'notes': notes,
+      if (toCurrency != null) 'to_currency': toCurrency,
+      if (toAmount != null) 'to_amount': toAmount,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1002,6 +1091,8 @@ class TransactionsTableCompanion
     Value<String>? categoryId,
     Value<DateTime>? date,
     Value<String?>? notes,
+    Value<String?>? toCurrency,
+    Value<double?>? toAmount,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1016,6 +1107,8 @@ class TransactionsTableCompanion
       categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
       notes: notes ?? this.notes,
+      toCurrency: toCurrency ?? this.toCurrency,
+      toAmount: toAmount ?? this.toAmount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1052,6 +1145,12 @@ class TransactionsTableCompanion
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (toCurrency.present) {
+      map['to_currency'] = Variable<String>(toCurrency.value);
+    }
+    if (toAmount.present) {
+      map['to_amount'] = Variable<double>(toAmount.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1076,6 +1175,8 @@ class TransactionsTableCompanion
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
           ..write('notes: $notes, ')
+          ..write('toCurrency: $toCurrency, ')
+          ..write('toAmount: $toAmount, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1470,6 +1571,8 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
       required String categoryId,
       required DateTime date,
       Value<String?> notes,
+      Value<String?> toCurrency,
+      Value<double?> toAmount,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -1485,6 +1588,8 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String> categoryId,
       Value<DateTime> date,
       Value<String?> notes,
+      Value<String?> toCurrency,
+      Value<double?> toAmount,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -1575,6 +1680,16 @@ class $$TransactionsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get toCurrency => $composableBuilder(
+    column: $table.toCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get toAmount => $composableBuilder(
+    column: $table.toAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -1658,6 +1773,16 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get toCurrency => $composableBuilder(
+    column: $table.toCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get toAmount => $composableBuilder(
+    column: $table.toAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -1728,6 +1853,14 @@ class $$TransactionsTableTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get toCurrency => $composableBuilder(
+    column: $table.toCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get toAmount =>
+      $composableBuilder(column: $table.toAmount, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -1807,6 +1940,8 @@ class $$TransactionsTableTableTableManager
                 Value<String> categoryId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> toCurrency = const Value.absent(),
+                Value<double?> toAmount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1820,6 +1955,8 @@ class $$TransactionsTableTableTableManager
                 categoryId: categoryId,
                 date: date,
                 notes: notes,
+                toCurrency: toCurrency,
+                toAmount: toAmount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -1835,6 +1972,8 @@ class $$TransactionsTableTableTableManager
                 required String categoryId,
                 required DateTime date,
                 Value<String?> notes = const Value.absent(),
+                Value<String?> toCurrency = const Value.absent(),
+                Value<double?> toAmount = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -1848,6 +1987,8 @@ class $$TransactionsTableTableTableManager
                 categoryId: categoryId,
                 date: date,
                 notes: notes,
+                toCurrency: toCurrency,
+                toAmount: toAmount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

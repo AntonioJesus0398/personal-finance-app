@@ -9,6 +9,8 @@ class TransactionsTable extends Table {
   RealColumn get amount => real()();
   TextColumn get type => text()(); // 'income' | 'expense'
   TextColumn get currency => text().withDefault(const Constant('USD'))();
+  TextColumn get paymentMethod =>
+      text().withDefault(const Constant('cash'))(); // 'cash' | 'digital'
   TextColumn get categoryId =>
       text().references(CategoriesTable, #id)();
   DateTimeColumn get date => dateTime()();

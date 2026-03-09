@@ -24,6 +24,7 @@ class _TransactionFormDialogState
   final _notesController = TextEditingController();
 
   TransactionType _type = TransactionType.expense;
+  PaymentMethod _paymentMethod = PaymentMethod.cash;
   Category? _selectedCategory;
   DateTime _selectedDate = DateTime.now();
   Currency _selectedCurrency = kSupportedCurrencies.first;
@@ -65,6 +66,7 @@ class _TransactionFormDialogState
       amount: double.parse(_amountController.text.trim()),
       currency: _selectedCurrency.code,
       type: _type,
+      paymentMethod: _paymentMethod,
       categoryId: _selectedCategory!.id,
       date: _selectedDate,
       notes: _notesController.text.trim().isEmpty
@@ -137,6 +139,26 @@ class _TransactionFormDialogState
                 _type = value.first;
                 _selectedCategory = null;
               }),
+            ),
+            const SizedBox(height: 12),
+
+            // Payment method toggle
+            SegmentedButton<PaymentMethod>(
+              segments: const [
+                ButtonSegment(
+                  value: PaymentMethod.cash,
+                  label: Text('Efectivo'),
+                  icon: Icon(Icons.payments),
+                ),
+                ButtonSegment(
+                  value: PaymentMethod.digital,
+                  label: Text('Digital'),
+                  icon: Icon(Icons.credit_card),
+                ),
+              ],
+              selected: {_paymentMethod},
+              onSelectionChanged: (value) =>
+                  setState(() => _paymentMethod = value.first),
             ),
             const SizedBox(height: 16),
 

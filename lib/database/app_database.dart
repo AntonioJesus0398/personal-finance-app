@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -32,6 +32,13 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(
               transactionsTable,
               transactionsTable.currency,
+            );
+          }
+          if (from < 3) {
+            // v3: add paymentMethod column to transactions (default 'cash')
+            await m.addColumn(
+              transactionsTable,
+              transactionsTable.paymentMethod,
             );
           }
         },

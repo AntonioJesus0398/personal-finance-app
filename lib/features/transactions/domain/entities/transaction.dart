@@ -3,6 +3,8 @@ import 'package:mis_finanzas/core/constants/currencies.dart';
 
 enum TransactionType { income, expense }
 
+enum PaymentMethod { cash, digital }
+
 /// Core domain entity representing a financial transaction.
 class Transaction extends Equatable {
   final String id;
@@ -10,6 +12,7 @@ class Transaction extends Equatable {
   final double amount;
   final String currency;
   final TransactionType type;
+  final PaymentMethod paymentMethod;
   final String categoryId;
   final DateTime date;
   final String? notes;
@@ -22,6 +25,7 @@ class Transaction extends Equatable {
     required this.amount,
     this.currency = kDefaultCurrency,
     required this.type,
+    this.paymentMethod = PaymentMethod.cash,
     required this.categoryId,
     required this.date,
     this.notes,
@@ -41,6 +45,7 @@ class Transaction extends Equatable {
     double? amount,
     String? currency,
     TransactionType? type,
+    PaymentMethod? paymentMethod,
     String? categoryId,
     DateTime? date,
     String? notes,
@@ -53,6 +58,7 @@ class Transaction extends Equatable {
       amount: amount ?? this.amount,
       currency: currency ?? this.currency,
       type: type ?? this.type,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
       categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
       notes: notes ?? this.notes,
@@ -68,6 +74,7 @@ class Transaction extends Equatable {
         amount,
         currency,
         type,
+        paymentMethod,
         categoryId,
         date,
         notes,

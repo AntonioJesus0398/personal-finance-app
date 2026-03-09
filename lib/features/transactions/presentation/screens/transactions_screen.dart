@@ -54,9 +54,21 @@ class _TransactionTile extends ConsumerWidget {
         ),
       ),
       title: Text(transaction.description),
-      subtitle: Text(
-        '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
-        ' · ${transaction.currency}',
+      subtitle: Row(
+        children: [
+          Icon(
+            transaction.paymentMethod == PaymentMethod.digital
+                ? Icons.credit_card
+                : Icons.payments,
+            size: 13,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
+            ' · ${transaction.currency}',
+          ),
+        ],
       ),
       trailing: Text(
         '${transaction.isExpense ? '-' : '+'}${transaction.currencySymbol}${transaction.amount.toStringAsFixed(2)}',

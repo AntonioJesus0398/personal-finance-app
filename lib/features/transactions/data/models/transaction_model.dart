@@ -11,6 +11,9 @@ extension TransactionModelMapper on TransactionsTableData {
       amount: amount,
       currency: currency,
       type: type == 'income' ? TransactionType.income : TransactionType.expense,
+      paymentMethod: paymentMethod == 'digital'
+          ? PaymentMethod.digital
+          : PaymentMethod.cash,
       categoryId: categoryId,
       date: date,
       notes: notes,
@@ -27,6 +30,8 @@ extension TransactionEntityMapper on Transaction {
       description: description,
       amount: amount,
       currency: Value(currency),
+      paymentMethod:
+          Value(paymentMethod == PaymentMethod.digital ? 'digital' : 'cash'),
       type: type == TransactionType.income ? 'income' : 'expense',
       categoryId: categoryId,
       date: date,

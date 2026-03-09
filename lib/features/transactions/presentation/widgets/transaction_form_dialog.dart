@@ -9,9 +9,15 @@ import 'package:mis_finanzas/features/transactions/domain/entities/transaction.d
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:uuid/uuid.dart';
 
-/// Dialog form to create a new transaction.
+/// Dialog form to create or edit a transaction.
 class TransactionFormDialog extends ConsumerStatefulWidget {
-  const TransactionFormDialog({super.key});
+  /// If provided, the form will be in edit mode for this transaction.
+  final Transaction? transaction;
+
+  const TransactionFormDialog({
+    super.key,
+    this.transaction,
+  });
 
   @override
   ConsumerState<TransactionFormDialog> createState() =>
@@ -36,6 +42,35 @@ class _TransactionFormDialogState
       ? kSupportedCurrencies[1]
       : kSupportedCurrencies.first;
   bool _isSaving = false;
+
+  bool get _isEditing => widget.transaction != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEditing) {
+      final t = widget.transaction!;
+      _descriptionController.text = t.description;
+      _amountController.text = t.amount.toStringAsFixed(2);
+      if (t.toAmount != null) {
+        _toAmountController.text = t.toAmount!.toStringAsFixed(2);
+      }
+      _notesController.text = t.notes ?? '';
+      _type = t.type;
+      _paymentMethod = t.paymentMethod;
+      _selectedDate = t.date;
+      _selectedCurrency = kSupportedCurrencies
+              .firstWhere((c) => c.code == t.currency,
+                  orElse: () => kSupportedCurrencies.first);
+      if (t.toCurrency != null) {
+        _toCurrency = kSupportedCurrencies
+            .firstWhere((c) => c.code == t.toCurrency!,
+                orElse: () => kSupportedCurrencies[1]);
+      }
+      _employerId = t.employerId;
+      // Note: _selectedCategory will be set in build() after categories load
+    }
+  }
 
   @override
   void dispose() {
@@ -69,7 +104,7 @@ class _TransactionFormDialogState
 
     final now = DateTime.now();
     final transaction = Transaction(
-      id: const Uuid().v4(),
+      id: _isEditing ? widget.transaction!.id : const Uuid().v4(),
       description: _descriptionController.text.trim(),
       amount: double.parse(_amountController.text.trim()),
       currency: _selectedCurrency.code,
@@ -82,7 +117,7 @@ class _TransactionFormDialogState
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
-      createdAt: now,
+      createdAt: _isEditing ? widget.transaction!.createdAt : now,
       updatedAt: now,
       toCurrency:
           _type == TransactionType.exchange ? _toCurrency.code : null,
@@ -92,7 +127,12 @@ class _TransactionFormDialogState
       employerId: _employerId,
     );
 
-    await ref.read(transactionsNotifierProvider.notifier).create(transaction);
+    final notifier = ref.read(transactionsNotifierProvider.notifier);
+    if (_isEditing) {
+      await notifier.updateTransaction(transaction);
+    } else {
+      await notifier.create(transaction);
+    }
 
     if (mounted) Navigator.of(context).pop();
   }
@@ -120,6 +160,16 @@ class _TransactionFormDialogState
   }
 
   Widget _buildForm(BuildContext context, List<Category> allCategories) {
+    // Pre-fill category when editing
+    if (_isEditing && _selectedCategory == null && widget.transaction!.categoryId != null) {
+      try {
+        _selectedCategory = allCategories
+            .firstWhere((c) => c.id == widget.transaction!.categoryId);
+      } catch (e) {
+        // Category not found, leave as null
+      }
+    }
+
     final filteredCategories =
         allCategories.where((c) => c.type == _type).toList();
     final isExchange = _type == TransactionType.exchange;
@@ -132,7 +182,7 @@ class _TransactionFormDialogState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Nueva transacción',
+              _isEditing ? 'Editar transacción' : 'Nueva transacción',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),

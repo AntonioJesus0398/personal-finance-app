@@ -700,6 +700,7 @@ class _TransactionTile extends ConsumerWidget {
           fontSize: 16,
         ),
       ),
+      onTap: () => _showDetailsDialog(context, ref),
       onLongPress: () => _confirmDelete(context, ref),
     );
   }
@@ -738,6 +739,7 @@ class _TransactionTile extends ConsumerWidget {
           fontSize: 13,
         ),
       ),
+      onTap: () => _showDetailsDialog(context, ref),
       onLongPress: () => _confirmDelete(context, ref),
     );
   }
@@ -767,6 +769,86 @@ class _TransactionTile extends ConsumerWidget {
     );
   }
 
+  Future<void> _showDetailsDialog(BuildContext context, WidgetRef ref) async {
+    final categories = ref.read(categoriesStreamProvider).valueOrNull ?? [];
+    final employers = ref.read(employersStreamProvider).valueOrNull ?? [];
+    final category =
+        categories.where((c) => c.id == transaction.categoryId).firstOrNull;
+    final employer =
+        employers.where((e) => e.id == transaction.employerId).firstOrNull;
+
+    final typeLabel = switch (transaction.type) {
+      TransactionType.income => 'Ingreso',
+      TransactionType.expense => 'Gasto',
+      TransactionType.exchange => 'Cambio',
+    };
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(transaction.description),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _DetailRow('Tipo', typeLabel),
+              _DetailRow('Monto',
+                  '${transaction.currencySymbol}${transaction.amount.toStringAsFixed(2)}'),
+              _DetailRow('Moneda', transaction.currency),
+              _DetailRow(
+                'Método de pago',
+                transaction.paymentMethod == PaymentMethod.digital
+                    ? 'Digital'
+                    : 'Efectivo',
+              ),
+              _DetailRow('Fecha',
+                  '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'),
+              if (category != null) _DetailRow('Categoría', category.name),
+              if (employer != null) _DetailRow('Empleador', employer.name),
+              if (transaction.isExchange) ...[
+                _DetailRow('A moneda', transaction.toCurrency ?? ''),
+                _DetailRow('A monto',
+                    transaction.toAmount?.toStringAsFixed(2) ?? '0'),
+              ],
+              if (transaction.notes?.isNotEmpty ?? false)
+                _DetailRow('Notas', transaction.notes ?? ''),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.edit),
+            label: const Text('Editar'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              showDialog(
+                context: context,
+                builder: (_) =>
+                    TransactionFormDialog(transaction: transaction),
+              );
+            },
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.delete),
+            label: const Text('Eliminar'),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _confirmDelete(context, ref);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -790,5 +872,42 @@ class _TransactionTile extends ConsumerWidget {
           .read(transactionsNotifierProvider.notifier)
           .remove(transaction.id);
     }
+  }
+}
+
+// ── Detail row widget ────────────────────────────────────────────────────────
+
+class _DetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _DetailRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

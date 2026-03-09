@@ -9,7 +9,7 @@ final transactionsStreamProvider = StreamProvider<List<Transaction>>((ref) {
   return repo.watchAll();
 });
 
-/// Async notifier that handles create / delete actions.
+/// Async notifier that handles create / update / delete actions.
 class TransactionsNotifier extends AsyncNotifier<List<Transaction>> {
   @override
   Future<List<Transaction>> build() async {
@@ -20,6 +20,12 @@ class TransactionsNotifier extends AsyncNotifier<List<Transaction>> {
   Future<void> create(Transaction transaction) async {
     final useCase = ref.read(createTransactionProvider);
     await useCase.execute(transaction);
+    ref.invalidateSelf();
+  }
+
+  Future<void> updateTransaction(Transaction transaction) async {
+    final repo = ref.read(transactionRepositoryProvider);
+    await repo.update(transaction);
     ref.invalidateSelf();
   }
 

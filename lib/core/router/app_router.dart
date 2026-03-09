@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mis_finanzas/features/categories/presentation/screens/categories_screen.dart';
 import 'package:mis_finanzas/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:mis_finanzas/features/employers/presentation/screens/employers_screen.dart';
 import 'package:mis_finanzas/features/transactions/presentation/screens/transactions_screen.dart';
 
 /// Application route names.
@@ -11,6 +12,7 @@ class AppRoutes {
   static const dashboard = '/';
   static const transactions = '/transactions';
   static const categories = '/categories';
+  static const employers = '/employers';
 }
 
 final appRouter = GoRouter(
@@ -31,6 +33,10 @@ final appRouter = GoRouter(
           path: AppRoutes.categories,
           builder: (context, state) => const CategoriesScreen(),
         ),
+        GoRoute(
+          path: AppRoutes.employers,
+          builder: (context, state) => const EmployersScreen(),
+        ),
       ],
     ),
   ],
@@ -45,6 +51,7 @@ class _AppShell extends StatelessWidget {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith(AppRoutes.transactions)) return 1;
     if (location.startsWith(AppRoutes.categories)) return 2;
+    if (location.startsWith(AppRoutes.employers)) return 3;
     return 0;
   }
 
@@ -63,6 +70,8 @@ class _AppShell extends StatelessWidget {
                   context.go(AppRoutes.transactions);
                 case 2:
                   context.go(AppRoutes.categories);
+                case 3:
+                  context.go(AppRoutes.employers);
               }
             },
             labelType: NavigationRailLabelType.all,
@@ -81,6 +90,11 @@ class _AppShell extends StatelessWidget {
                 icon: Icon(Icons.category_outlined),
                 selectedIcon: Icon(Icons.category),
                 label: Text('Categorías'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.business_outlined),
+                selectedIcon: Icon(Icons.business),
+                label: Text('Empleadores'),
               ),
             ],
           ),

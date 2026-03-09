@@ -25,6 +25,9 @@ class Transaction extends Equatable {
   /// Only set when [type] is [TransactionType.exchange].
   final double? toAmount;
 
+  /// Only set for salary (cat-salary) income transactions.
+  final String? employerId;
+
   const Transaction({
     required this.id,
     required this.description,
@@ -39,6 +42,7 @@ class Transaction extends Equatable {
     required this.updatedAt,
     this.toCurrency,
     this.toAmount,
+    this.employerId,
   });
 
   bool get isIncome => type == TransactionType.income;
@@ -62,6 +66,7 @@ class Transaction extends Equatable {
     DateTime? updatedAt,
     String? toCurrency,
     double? toAmount,
+    String? employerId,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -77,6 +82,7 @@ class Transaction extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
       toCurrency: toCurrency ?? this.toCurrency,
       toAmount: toAmount ?? this.toAmount,
+      employerId: employerId ?? this.employerId,
     );
   }
 
@@ -95,5 +101,6 @@ class Transaction extends Equatable {
         updatedAt,
         toCurrency,
         toAmount,
+        employerId,
       ];
 }

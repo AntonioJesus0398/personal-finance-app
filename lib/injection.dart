@@ -9,6 +9,14 @@ import 'features/categories/domain/usecases/create_category.dart';
 import 'features/categories/domain/usecases/delete_category.dart';
 import 'features/categories/domain/usecases/get_categories.dart';
 import 'features/categories/domain/usecases/update_category.dart';
+import 'features/employers/data/datasources/drift_employer_datasource.dart';
+import 'features/employers/data/datasources/employer_datasource.dart';
+import 'features/employers/data/repositories/employer_repository_impl.dart';
+import 'features/employers/domain/repositories/employer_repository.dart';
+import 'features/employers/domain/usecases/create_employer.dart';
+import 'features/employers/domain/usecases/delete_employer.dart';
+import 'features/employers/domain/usecases/get_employers.dart';
+import 'features/employers/domain/usecases/update_employer.dart';
 import 'features/transactions/data/datasources/drift_transaction_datasource.dart';
 import 'features/transactions/data/datasources/transaction_datasource.dart';
 import 'features/transactions/data/repositories/transaction_repository_impl.dart';
@@ -35,6 +43,10 @@ final categoryDataSourceProvider = Provider<CategoryDataSource>((ref) {
   return DriftCategoryDataSource(ref.read(databaseProvider));
 });
 
+final employerDataSourceProvider = Provider<EmployerDataSource>((ref) {
+  return DriftEmployerDataSource(ref.read(databaseProvider));
+});
+
 // ── Repositories ──────────────────────────────────────────────────────────────
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
@@ -43,6 +55,10 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
 
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
   return CategoryRepositoryImpl(ref.read(categoryDataSourceProvider));
+});
+
+final employerRepositoryProvider = Provider<EmployerRepository>((ref) {
+  return EmployerRepositoryImpl(ref.read(employerDataSourceProvider));
 });
 
 // ── Use cases ─────────────────────────────────────────────────────────────────
@@ -73,4 +89,20 @@ final updateCategoryProvider = Provider<UpdateCategory>((ref) {
 
 final deleteCategoryProvider = Provider<DeleteCategory>((ref) {
   return DeleteCategory(ref.read(categoryRepositoryProvider));
+});
+
+final getEmployersProvider = Provider<GetEmployers>((ref) {
+  return GetEmployers(ref.read(employerRepositoryProvider));
+});
+
+final createEmployerProvider = Provider<CreateEmployer>((ref) {
+  return CreateEmployer(ref.read(employerRepositoryProvider));
+});
+
+final updateEmployerProvider = Provider<UpdateEmployer>((ref) {
+  return UpdateEmployer(ref.read(employerRepositoryProvider));
+});
+
+final deleteEmployerProvider = Provider<DeleteEmployer>((ref) {
+  return DeleteEmployer(ref.read(employerRepositoryProvider));
 });

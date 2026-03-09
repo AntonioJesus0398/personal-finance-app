@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mis_finanzas/core/constants/currencies.dart';
 import 'package:mis_finanzas/features/categories/domain/entities/category.dart';
 import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
+import 'package:mis_finanzas/features/employers/domain/entities/employer.dart';
+import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -27,6 +29,7 @@ class _TransactionFormDialogState
   TransactionType _type = TransactionType.expense;
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   Category? _selectedCategory;
+  String? _employerId;
   DateTime _selectedDate = DateTime.now();
   Currency _selectedCurrency = kSupportedCurrencies.first;
   Currency _toCurrency = kSupportedCurrencies.length > 1
@@ -86,6 +89,7 @@ class _TransactionFormDialogState
       toAmount: _type == TransactionType.exchange
           ? double.parse(_toAmountController.text.trim())
           : null,
+      employerId: _employerId,
     );
 
     await ref.read(transactionsNotifierProvider.notifier).create(transaction);
@@ -156,6 +160,7 @@ class _TransactionFormDialogState
               onSelectionChanged: (value) => setState(() {
                 _type = value.first;
                 _selectedCategory = null;
+                _employerId = null;
               }),
             ),
             const SizedBox(height: 12),
@@ -234,10 +239,21 @@ class _TransactionFormDialogState
                       ),
                     )
                     .toList(),
-                onChanged: (c) => setState(() => _selectedCategory = c),
+                onChanged: (c) => setState(() {
+                  _selectedCategory = c;
+                  if (c?.id != 'cat-salary') _employerId = null;
+                }),
                 validator: (v) =>
                     v == null ? 'Selecciona una categoría' : null,
               ),
+              // Employer dropdown — only for salary category
+              if (_selectedCategory?.id == 'cat-salary') ...[
+                const SizedBox(height: 12),
+                _EmployerDropdown(
+                  selectedEmployerId: _employerId,
+                  onChanged: (id) => setState(() => _employerId = id),
+                ),
+              ],
               const SizedBox(height: 12),
             ],
 
@@ -383,6 +399,49 @@ class _CurrencyAmountRow extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Employer dropdown shown for salary transactions.
+class _EmployerDropdown extends ConsumerWidget {
+  final String? selectedEmployerId;
+  final ValueChanged<String?> onChanged;
+
+  const _EmployerDropdown({
+    required this.selectedEmployerId,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final employersAsync = ref.watch(employersStreamProvider);
+
+    return employersAsync.when(
+      data: (employers) {
+        if (employers.isEmpty) return const SizedBox.shrink();
+
+        final selected = employers.any((e) => e.id == selectedEmployerId)
+            ? selectedEmployerId
+            : null;
+
+        return DropdownButtonFormField<String?>(
+          initialValue: selected,
+          decoration: const InputDecoration(
+            labelText: 'Empleador (opcional)',
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('— Ninguno —')),
+            ...employers.map(
+              (e) => DropdownMenuItem(value: e.id, child: Text(e.name)),
+            ),
+          ],
+          onChanged: onChanged,
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (e, s) => const SizedBox.shrink(),
     );
   }
 }

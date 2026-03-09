@@ -20,6 +20,7 @@ extension TransactionModelMapper on TransactionsTableData {
       updatedAt: updatedAt,
       toCurrency: toCurrency,
       toAmount: toAmount,
+      employerId: employerId,
     );
   }
 
@@ -52,6 +53,7 @@ extension TransactionEntityMapper on Transaction {
       updatedAt: updatedAt,
       toCurrency: Value(toCurrency),
       toAmount: Value(toAmount),
+      employerId: Value(employerId),
     );
   }
 

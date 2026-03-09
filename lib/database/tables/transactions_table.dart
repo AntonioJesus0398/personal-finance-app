@@ -17,6 +17,7 @@ class TransactionsTable extends Table {
   TextColumn get notes => text().nullable()();
   TextColumn get toCurrency => text().nullable()();
   RealColumn get toAmount => real().nullable()();
+  TextColumn get employerId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

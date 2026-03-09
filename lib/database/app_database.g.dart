@@ -414,6 +414,272 @@ class CategoriesTableCompanion extends UpdateCompanion<CategoriesTableData> {
   }
 }
 
+class $EmployersTableTable extends EmployersTable
+    with TableInfo<$EmployersTableTable, EmployersTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmployersTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'employers_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EmployersTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EmployersTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EmployersTableData(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      name:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}name'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $EmployersTableTable createAlias(String alias) {
+    return $EmployersTableTable(attachedDatabase, alias);
+  }
+}
+
+class EmployersTableData extends DataClass
+    implements Insertable<EmployersTableData> {
+  final String id;
+  final String name;
+  final DateTime createdAt;
+  const EmployersTableData({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  EmployersTableCompanion toCompanion(bool nullToAbsent) {
+    return EmployersTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory EmployersTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EmployersTableData(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  EmployersTableData copyWith({
+    String? id,
+    String? name,
+    DateTime? createdAt,
+  }) => EmployersTableData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  EmployersTableData copyWithCompanion(EmployersTableCompanion data) {
+    return EmployersTableData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployersTableData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EmployersTableData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class EmployersTableCompanion extends UpdateCompanion<EmployersTableData> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const EmployersTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmployersTableCompanion.insert({
+    required String id,
+    required String name,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<EmployersTableData> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmployersTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return EmployersTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployersTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionsTableTable extends TransactionsTable
     with TableInfo<$TransactionsTableTable, TransactionsTableData> {
   @override
@@ -536,6 +802,17 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _employerIdMeta = const VerificationMeta(
+    'employerId',
+  );
+  @override
+  late final GeneratedColumn<String> employerId = GeneratedColumn<String>(
+    'employer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -571,6 +848,7 @@ class $TransactionsTableTable extends TransactionsTable
     notes,
     toCurrency,
     toAmount,
+    employerId,
     createdAt,
     updatedAt,
   ];
@@ -667,6 +945,12 @@ class $TransactionsTableTable extends TransactionsTable
         toAmount.isAcceptableOrUnknown(data['to_amount']!, _toAmountMeta),
       );
     }
+    if (data.containsKey('employer_id')) {
+      context.handle(
+        _employerIdMeta,
+        employerId.isAcceptableOrUnknown(data['employer_id']!, _employerIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -744,6 +1028,10 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.double,
         data['${effectivePrefix}to_amount'],
       ),
+      employerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employer_id'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -776,6 +1064,7 @@ class TransactionsTableData extends DataClass
   final String? notes;
   final String? toCurrency;
   final double? toAmount;
+  final String? employerId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const TransactionsTableData({
@@ -790,6 +1079,7 @@ class TransactionsTableData extends DataClass
     this.notes,
     this.toCurrency,
     this.toAmount,
+    this.employerId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -812,6 +1102,9 @@ class TransactionsTableData extends DataClass
     }
     if (!nullToAbsent || toAmount != null) {
       map['to_amount'] = Variable<double>(toAmount);
+    }
+    if (!nullToAbsent || employerId != null) {
+      map['employer_id'] = Variable<String>(employerId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -838,6 +1131,10 @@ class TransactionsTableData extends DataClass
           toAmount == null && nullToAbsent
               ? const Value.absent()
               : Value(toAmount),
+      employerId:
+          employerId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(employerId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -860,6 +1157,7 @@ class TransactionsTableData extends DataClass
       notes: serializer.fromJson<String?>(json['notes']),
       toCurrency: serializer.fromJson<String?>(json['toCurrency']),
       toAmount: serializer.fromJson<double?>(json['toAmount']),
+      employerId: serializer.fromJson<String?>(json['employerId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -879,6 +1177,7 @@ class TransactionsTableData extends DataClass
       'notes': serializer.toJson<String?>(notes),
       'toCurrency': serializer.toJson<String?>(toCurrency),
       'toAmount': serializer.toJson<double?>(toAmount),
+      'employerId': serializer.toJson<String?>(employerId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -896,6 +1195,7 @@ class TransactionsTableData extends DataClass
     Value<String?> notes = const Value.absent(),
     Value<String?> toCurrency = const Value.absent(),
     Value<double?> toAmount = const Value.absent(),
+    Value<String?> employerId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => TransactionsTableData(
@@ -910,6 +1210,7 @@ class TransactionsTableData extends DataClass
     notes: notes.present ? notes.value : this.notes,
     toCurrency: toCurrency.present ? toCurrency.value : this.toCurrency,
     toAmount: toAmount.present ? toAmount.value : this.toAmount,
+    employerId: employerId.present ? employerId.value : this.employerId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -932,6 +1233,8 @@ class TransactionsTableData extends DataClass
       toCurrency:
           data.toCurrency.present ? data.toCurrency.value : this.toCurrency,
       toAmount: data.toAmount.present ? data.toAmount.value : this.toAmount,
+      employerId:
+          data.employerId.present ? data.employerId.value : this.employerId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -951,6 +1254,7 @@ class TransactionsTableData extends DataClass
           ..write('notes: $notes, ')
           ..write('toCurrency: $toCurrency, ')
           ..write('toAmount: $toAmount, ')
+          ..write('employerId: $employerId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -970,6 +1274,7 @@ class TransactionsTableData extends DataClass
     notes,
     toCurrency,
     toAmount,
+    employerId,
     createdAt,
     updatedAt,
   );
@@ -988,6 +1293,7 @@ class TransactionsTableData extends DataClass
           other.notes == this.notes &&
           other.toCurrency == this.toCurrency &&
           other.toAmount == this.toAmount &&
+          other.employerId == this.employerId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1005,6 +1311,7 @@ class TransactionsTableCompanion
   final Value<String?> notes;
   final Value<String?> toCurrency;
   final Value<double?> toAmount;
+  final Value<String?> employerId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1020,6 +1327,7 @@ class TransactionsTableCompanion
     this.notes = const Value.absent(),
     this.toCurrency = const Value.absent(),
     this.toAmount = const Value.absent(),
+    this.employerId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1036,6 +1344,7 @@ class TransactionsTableCompanion
     this.notes = const Value.absent(),
     this.toCurrency = const Value.absent(),
     this.toAmount = const Value.absent(),
+    this.employerId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -1059,6 +1368,7 @@ class TransactionsTableCompanion
     Expression<String>? notes,
     Expression<String>? toCurrency,
     Expression<double>? toAmount,
+    Expression<String>? employerId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1075,6 +1385,7 @@ class TransactionsTableCompanion
       if (notes != null) 'notes': notes,
       if (toCurrency != null) 'to_currency': toCurrency,
       if (toAmount != null) 'to_amount': toAmount,
+      if (employerId != null) 'employer_id': employerId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1093,6 +1404,7 @@ class TransactionsTableCompanion
     Value<String?>? notes,
     Value<String?>? toCurrency,
     Value<double?>? toAmount,
+    Value<String?>? employerId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1109,6 +1421,7 @@ class TransactionsTableCompanion
       notes: notes ?? this.notes,
       toCurrency: toCurrency ?? this.toCurrency,
       toAmount: toAmount ?? this.toAmount,
+      employerId: employerId ?? this.employerId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1151,6 +1464,9 @@ class TransactionsTableCompanion
     if (toAmount.present) {
       map['to_amount'] = Variable<double>(toAmount.value);
     }
+    if (employerId.present) {
+      map['employer_id'] = Variable<String>(employerId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1177,6 +1493,7 @@ class TransactionsTableCompanion
           ..write('notes: $notes, ')
           ..write('toCurrency: $toCurrency, ')
           ..write('toAmount: $toAmount, ')
+          ..write('employerId: $employerId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1191,6 +1508,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoriesTableTable categoriesTable = $CategoriesTableTable(
     this,
   );
+  late final $EmployersTableTable employersTable = $EmployersTableTable(this);
   late final $TransactionsTableTable transactionsTable =
       $TransactionsTableTable(this);
   @override
@@ -1199,6 +1517,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     categoriesTable,
+    employersTable,
     transactionsTable,
   ];
 }
@@ -1560,6 +1879,185 @@ typedef $$CategoriesTableTableProcessedTableManager =
       CategoriesTableData,
       PrefetchHooks Function({bool transactionsTableRefs})
     >;
+typedef $$EmployersTableTableCreateCompanionBuilder =
+    EmployersTableCompanion Function({
+      required String id,
+      required String name,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$EmployersTableTableUpdateCompanionBuilder =
+    EmployersTableCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$EmployersTableTableFilterComposer
+    extends Composer<_$AppDatabase, $EmployersTableTable> {
+  $$EmployersTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EmployersTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $EmployersTableTable> {
+  $$EmployersTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EmployersTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EmployersTableTable> {
+  $$EmployersTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$EmployersTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EmployersTableTable,
+          EmployersTableData,
+          $$EmployersTableTableFilterComposer,
+          $$EmployersTableTableOrderingComposer,
+          $$EmployersTableTableAnnotationComposer,
+          $$EmployersTableTableCreateCompanionBuilder,
+          $$EmployersTableTableUpdateCompanionBuilder,
+          (
+            EmployersTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $EmployersTableTable,
+              EmployersTableData
+            >,
+          ),
+          EmployersTableData,
+          PrefetchHooks Function()
+        > {
+  $$EmployersTableTableTableManager(
+    _$AppDatabase db,
+    $EmployersTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$EmployersTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$EmployersTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$EmployersTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployersTableCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EmployersTableCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EmployersTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EmployersTableTable,
+      EmployersTableData,
+      $$EmployersTableTableFilterComposer,
+      $$EmployersTableTableOrderingComposer,
+      $$EmployersTableTableAnnotationComposer,
+      $$EmployersTableTableCreateCompanionBuilder,
+      $$EmployersTableTableUpdateCompanionBuilder,
+      (
+        EmployersTableData,
+        BaseReferences<_$AppDatabase, $EmployersTableTable, EmployersTableData>,
+      ),
+      EmployersTableData,
+      PrefetchHooks Function()
+    >;
 typedef $$TransactionsTableTableCreateCompanionBuilder =
     TransactionsTableCompanion Function({
       required String id,
@@ -1573,6 +2071,7 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
       Value<String?> notes,
       Value<String?> toCurrency,
       Value<double?> toAmount,
+      Value<String?> employerId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -1590,6 +2089,7 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<String?> toCurrency,
       Value<double?> toAmount,
+      Value<String?> employerId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -1690,6 +2190,11 @@ class $$TransactionsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get employerId => $composableBuilder(
+    column: $table.employerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -1783,6 +2288,11 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get employerId => $composableBuilder(
+    column: $table.employerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -1861,6 +2371,11 @@ class $$TransactionsTableTableAnnotationComposer
 
   GeneratedColumn<double> get toAmount =>
       $composableBuilder(column: $table.toAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get employerId => $composableBuilder(
+    column: $table.employerId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -1942,6 +2457,7 @@ class $$TransactionsTableTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> toCurrency = const Value.absent(),
                 Value<double?> toAmount = const Value.absent(),
+                Value<String?> employerId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1957,6 +2473,7 @@ class $$TransactionsTableTableTableManager
                 notes: notes,
                 toCurrency: toCurrency,
                 toAmount: toAmount,
+                employerId: employerId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -1974,6 +2491,7 @@ class $$TransactionsTableTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<String?> toCurrency = const Value.absent(),
                 Value<double?> toAmount = const Value.absent(),
+                Value<String?> employerId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -1989,6 +2507,7 @@ class $$TransactionsTableTableTableManager
                 notes: notes,
                 toCurrency: toCurrency,
                 toAmount: toAmount,
+                employerId: employerId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2068,6 +2587,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$CategoriesTableTableTableManager get categoriesTable =>
       $$CategoriesTableTableTableManager(_db, _db.categoriesTable);
+  $$EmployersTableTableTableManager get employersTable =>
+      $$EmployersTableTableTableManager(_db, _db.employersTable);
   $$TransactionsTableTableTableManager get transactionsTable =>
       $$TransactionsTableTableTableManager(_db, _db.transactionsTable);
 }

@@ -6,11 +6,12 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'tables/categories_table.dart';
+import 'tables/employers_table.dart';
 import 'tables/transactions_table.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [CategoriesTable, TransactionsTable])
+@DriftDatabase(tables: [CategoriesTable, EmployersTable, TransactionsTable])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -18,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -50,6 +51,14 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(
               transactionsTable,
               transactionsTable.toAmount,
+            );
+          }
+          if (from < 5) {
+            // v5: add employers table + employerId on transactions
+            await m.createTable(employersTable);
+            await m.addColumn(
+              transactionsTable,
+              transactionsTable.employerId,
             );
           }
         },

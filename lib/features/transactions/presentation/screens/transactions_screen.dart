@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:mis_finanzas/features/transactions/presentation/widgets/transaction_form_dialog.dart';
@@ -60,22 +61,7 @@ class _TransactionTile extends ConsumerWidget {
         ),
       ),
       title: Text(transaction.description),
-      subtitle: Row(
-        children: [
-          Icon(
-            transaction.paymentMethod == PaymentMethod.digital
-                ? Icons.credit_card
-                : Icons.payments,
-            size: 13,
-            color: Theme.of(context).colorScheme.outline,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
-            ' · ${transaction.currency}',
-          ),
-        ],
-      ),
+      subtitle: _buildSubtitle(context, ref),
       trailing: Text(
         '${transaction.isExpense ? '-' : '+'}${transaction.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
         style: TextStyle(
@@ -122,6 +108,31 @@ class _TransactionTile extends ConsumerWidget {
         ),
       ),
       onLongPress: () => _confirmDelete(context, ref),
+    );
+  }
+
+  Widget _buildSubtitle(BuildContext context, WidgetRef ref) {
+    final employers = ref.watch(employersStreamProvider).valueOrNull ?? [];
+    final employer = transaction.employerId != null
+        ? employers.where((e) => e.id == transaction.employerId).firstOrNull
+        : null;
+
+    return Row(
+      children: [
+        Icon(
+          transaction.paymentMethod == PaymentMethod.digital
+              ? Icons.credit_card
+              : Icons.payments,
+          size: 13,
+          color: Theme.of(context).colorScheme.outline,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
+          ' · ${transaction.currency}'
+          '${employer != null ? ' · ${employer.name}' : ''}',
+        ),
+      ],
     );
   }
 

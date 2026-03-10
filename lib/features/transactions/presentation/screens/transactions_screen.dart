@@ -1,6 +1,10 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:mis_finanzas/core/constants/currencies.dart';
+import 'package:mis_finanzas/core/services/excel_export_service.dart';
 import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
 import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
@@ -38,6 +42,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
   _SortField _sortBy = _SortField.date;
   bool _sortAsc = false;
 
+  bool _isExporting = false;
+
   static const _tabs = [
     (label: 'Todas', icon: Icons.list),
     (label: 'Gastos', icon: Icons.remove_circle_outline),
@@ -65,6 +71,57 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
         _maxAmount = null;
         _filterEmployerId = null;
       });
+
+  Future<void> _exportToExcel(List<Transaction> transactions) async {
+    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final defaultName = 'transacciones_$timestamp';
+    final docsDir = await getApplicationDocumentsDirectory();
+    if (!mounted) return;
+
+    final savePath = await showDialog<String>(
+      context: context,
+      builder: (_) => _SaveExcelDialog(
+        defaultFileName: defaultName,
+        defaultDir: docsDir.path,
+      ),
+    );
+
+    if (savePath == null) return;
+
+    setState(() => _isExporting = true);
+    try {
+      final categories = ref.read(categoriesStreamProvider).valueOrNull ?? [];
+      final employers = ref.read(employersStreamProvider).valueOrNull ?? [];
+
+      final filtered = _applyFiltersAndSort(
+        _filterByTab(transactions, _tabController.index),
+      );
+
+      await ExcelExportService.export(
+        transactions: filtered,
+        categories: categories,
+        employers: employers,
+        savePath: savePath,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Exportado: $savePath'),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al exportar: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
 
   @override
   void initState() {
@@ -140,6 +197,25 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transacciones'),
+        actions: [
+          if (_isExporting)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.download),
+              tooltip: 'Exportar a Excel',
+              onPressed: () => _exportToExcel(transactionsAsync.valueOrNull ?? []),
+            ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs:
@@ -908,6 +984,129 @@ class _DetailRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ── Save Excel dialog ────────────────────────────────────────────────────────
+
+class _SaveExcelDialog extends StatefulWidget {
+  final String defaultFileName;
+  final String defaultDir;
+
+  const _SaveExcelDialog({
+    required this.defaultFileName,
+    required this.defaultDir,
+  });
+
+  @override
+  State<_SaveExcelDialog> createState() => _SaveExcelDialogState();
+}
+
+class _SaveExcelDialogState extends State<_SaveExcelDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _dirCtrl;
+  bool _picking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.defaultFileName);
+    _dirCtrl = TextEditingController(text: widget.defaultDir);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _dirCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDirectory() async {
+    setState(() => _picking = true);
+    try {
+      final dir = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Seleccionar directorio',
+        lockParentWindow: true,
+      );
+      if (dir != null && mounted) {
+        setState(() => _dirCtrl.text = dir);
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canExport = _dirCtrl.text.trim().isNotEmpty &&
+        _nameCtrl.text.trim().isNotEmpty;
+
+    return AlertDialog(
+      title: const Text('Exportar a Excel'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _dirCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Directorio de destino',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: _picking ? null : _pickDirectory,
+                  child: _picking
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Examinar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nombre del archivo',
+                border: OutlineInputBorder(),
+                suffixText: '.xlsx',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton.icon(
+          onPressed: canExport
+              ? () {
+                  final dir = _dirCtrl.text.trim();
+                  final name = _nameCtrl.text.trim();
+                  final fullName = name.endsWith('.xlsx') ? name : '$name.xlsx';
+                  Navigator.pop(context, '$dir\\$fullName');
+                }
+              : null,
+          icon: const Icon(Icons.download),
+          label: const Text('Exportar'),
+        ),
+      ],
     );
   }
 }

@@ -27,8 +27,9 @@ dependencies:
   # Charts
   fl_chart: ^0.70.2
 
-  # Excel export
+  # Excel export & file picker
   excel: ^4.0.6
+  file_picker: ^8.3.4
 
   # Utilities
   intl: ^0.20.2

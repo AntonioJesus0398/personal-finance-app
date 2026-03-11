@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Nueva transacción'), findsOneWidget);
     expect(find.text('Gasto'), findsOneWidget);
     expect(find.text('Ingreso'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'Descripción'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Descripción (opcional)'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Monto'), findsOneWidget);
     expect(find.text('Guardar'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
     await pumpDialog(tester, txRepo: mockTxRepo, catRepo: mockCatRepo);
 
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Descripción'), 'Test');
+        find.widgetWithText(TextFormField, 'Descripción (opcional)'), 'Test');
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Monto'), '-5');
 
@@ -152,7 +152,7 @@ void main() {
     await pumpDialog(tester, txRepo: mockTxRepo, catRepo: mockCatRepo);
 
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Descripción'), 'Supermercado');
+        find.widgetWithText(TextFormField, 'Descripción (opcional)'), 'Supermercado');
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Monto'), '75.50');
 

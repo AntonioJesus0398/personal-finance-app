@@ -680,6 +680,320 @@ class EmployersTableCompanion extends UpdateCompanion<EmployersTableData> {
   }
 }
 
+class $ExchangeAgentsTableTable extends ExchangeAgentsTable
+    with TableInfo<$ExchangeAgentsTableTable, ExchangeAgentsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExchangeAgentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, phone, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exchange_agents_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExchangeAgentsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExchangeAgentsTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExchangeAgentsTableData(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      name:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}name'],
+          )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $ExchangeAgentsTableTable createAlias(String alias) {
+    return $ExchangeAgentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class ExchangeAgentsTableData extends DataClass
+    implements Insertable<ExchangeAgentsTableData> {
+  final String id;
+  final String name;
+  final String? phone;
+  final DateTime createdAt;
+  const ExchangeAgentsTableData({
+    required this.id,
+    required this.name,
+    this.phone,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ExchangeAgentsTableCompanion toCompanion(bool nullToAbsent) {
+    return ExchangeAgentsTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      phone:
+          phone == null && nullToAbsent ? const Value.absent() : Value(phone),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ExchangeAgentsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExchangeAgentsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'phone': serializer.toJson<String?>(phone),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ExchangeAgentsTableData copyWith({
+    String? id,
+    String? name,
+    Value<String?> phone = const Value.absent(),
+    DateTime? createdAt,
+  }) => ExchangeAgentsTableData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    phone: phone.present ? phone.value : this.phone,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ExchangeAgentsTableData copyWithCompanion(ExchangeAgentsTableCompanion data) {
+    return ExchangeAgentsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeAgentsTableData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, phone, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExchangeAgentsTableData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.phone == this.phone &&
+          other.createdAt == this.createdAt);
+}
+
+class ExchangeAgentsTableCompanion
+    extends UpdateCompanion<ExchangeAgentsTableData> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> phone;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ExchangeAgentsTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExchangeAgentsTableCompanion.insert({
+    required String id,
+    required String name,
+    this.phone = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<ExchangeAgentsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? phone,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExchangeAgentsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? phone,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ExchangeAgentsTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeAgentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionsTableTable extends TransactionsTable
     with TableInfo<$TransactionsTableTable, TransactionsTableData> {
   @override
@@ -813,6 +1127,17 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _agentIdMeta = const VerificationMeta(
+    'agentId',
+  );
+  @override
+  late final GeneratedColumn<String> agentId = GeneratedColumn<String>(
+    'agent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -849,6 +1174,7 @@ class $TransactionsTableTable extends TransactionsTable
     toCurrency,
     toAmount,
     employerId,
+    agentId,
     createdAt,
     updatedAt,
   ];
@@ -951,6 +1277,12 @@ class $TransactionsTableTable extends TransactionsTable
         employerId.isAcceptableOrUnknown(data['employer_id']!, _employerIdMeta),
       );
     }
+    if (data.containsKey('agent_id')) {
+      context.handle(
+        _agentIdMeta,
+        agentId.isAcceptableOrUnknown(data['agent_id']!, _agentIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1032,6 +1364,10 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.string,
         data['${effectivePrefix}employer_id'],
       ),
+      agentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}agent_id'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -1065,6 +1401,7 @@ class TransactionsTableData extends DataClass
   final String? toCurrency;
   final double? toAmount;
   final String? employerId;
+  final String? agentId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const TransactionsTableData({
@@ -1080,6 +1417,7 @@ class TransactionsTableData extends DataClass
     this.toCurrency,
     this.toAmount,
     this.employerId,
+    this.agentId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1105,6 +1443,9 @@ class TransactionsTableData extends DataClass
     }
     if (!nullToAbsent || employerId != null) {
       map['employer_id'] = Variable<String>(employerId);
+    }
+    if (!nullToAbsent || agentId != null) {
+      map['agent_id'] = Variable<String>(agentId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1135,6 +1476,10 @@ class TransactionsTableData extends DataClass
           employerId == null && nullToAbsent
               ? const Value.absent()
               : Value(employerId),
+      agentId:
+          agentId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(agentId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1158,6 +1503,7 @@ class TransactionsTableData extends DataClass
       toCurrency: serializer.fromJson<String?>(json['toCurrency']),
       toAmount: serializer.fromJson<double?>(json['toAmount']),
       employerId: serializer.fromJson<String?>(json['employerId']),
+      agentId: serializer.fromJson<String?>(json['agentId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1178,6 +1524,7 @@ class TransactionsTableData extends DataClass
       'toCurrency': serializer.toJson<String?>(toCurrency),
       'toAmount': serializer.toJson<double?>(toAmount),
       'employerId': serializer.toJson<String?>(employerId),
+      'agentId': serializer.toJson<String?>(agentId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1196,6 +1543,7 @@ class TransactionsTableData extends DataClass
     Value<String?> toCurrency = const Value.absent(),
     Value<double?> toAmount = const Value.absent(),
     Value<String?> employerId = const Value.absent(),
+    Value<String?> agentId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => TransactionsTableData(
@@ -1211,6 +1559,7 @@ class TransactionsTableData extends DataClass
     toCurrency: toCurrency.present ? toCurrency.value : this.toCurrency,
     toAmount: toAmount.present ? toAmount.value : this.toAmount,
     employerId: employerId.present ? employerId.value : this.employerId,
+    agentId: agentId.present ? agentId.value : this.agentId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1235,6 +1584,7 @@ class TransactionsTableData extends DataClass
       toAmount: data.toAmount.present ? data.toAmount.value : this.toAmount,
       employerId:
           data.employerId.present ? data.employerId.value : this.employerId,
+      agentId: data.agentId.present ? data.agentId.value : this.agentId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1255,6 +1605,7 @@ class TransactionsTableData extends DataClass
           ..write('toCurrency: $toCurrency, ')
           ..write('toAmount: $toAmount, ')
           ..write('employerId: $employerId, ')
+          ..write('agentId: $agentId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1275,6 +1626,7 @@ class TransactionsTableData extends DataClass
     toCurrency,
     toAmount,
     employerId,
+    agentId,
     createdAt,
     updatedAt,
   );
@@ -1294,6 +1646,7 @@ class TransactionsTableData extends DataClass
           other.toCurrency == this.toCurrency &&
           other.toAmount == this.toAmount &&
           other.employerId == this.employerId &&
+          other.agentId == this.agentId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1312,6 +1665,7 @@ class TransactionsTableCompanion
   final Value<String?> toCurrency;
   final Value<double?> toAmount;
   final Value<String?> employerId;
+  final Value<String?> agentId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1328,6 +1682,7 @@ class TransactionsTableCompanion
     this.toCurrency = const Value.absent(),
     this.toAmount = const Value.absent(),
     this.employerId = const Value.absent(),
+    this.agentId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1345,6 +1700,7 @@ class TransactionsTableCompanion
     this.toCurrency = const Value.absent(),
     this.toAmount = const Value.absent(),
     this.employerId = const Value.absent(),
+    this.agentId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -1369,6 +1725,7 @@ class TransactionsTableCompanion
     Expression<String>? toCurrency,
     Expression<double>? toAmount,
     Expression<String>? employerId,
+    Expression<String>? agentId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1386,6 +1743,7 @@ class TransactionsTableCompanion
       if (toCurrency != null) 'to_currency': toCurrency,
       if (toAmount != null) 'to_amount': toAmount,
       if (employerId != null) 'employer_id': employerId,
+      if (agentId != null) 'agent_id': agentId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1405,6 +1763,7 @@ class TransactionsTableCompanion
     Value<String?>? toCurrency,
     Value<double?>? toAmount,
     Value<String?>? employerId,
+    Value<String?>? agentId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1422,6 +1781,7 @@ class TransactionsTableCompanion
       toCurrency: toCurrency ?? this.toCurrency,
       toAmount: toAmount ?? this.toAmount,
       employerId: employerId ?? this.employerId,
+      agentId: agentId ?? this.agentId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1467,6 +1827,9 @@ class TransactionsTableCompanion
     if (employerId.present) {
       map['employer_id'] = Variable<String>(employerId.value);
     }
+    if (agentId.present) {
+      map['agent_id'] = Variable<String>(agentId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1494,6 +1857,7 @@ class TransactionsTableCompanion
           ..write('toCurrency: $toCurrency, ')
           ..write('toAmount: $toAmount, ')
           ..write('employerId: $employerId, ')
+          ..write('agentId: $agentId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1509,6 +1873,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $EmployersTableTable employersTable = $EmployersTableTable(this);
+  late final $ExchangeAgentsTableTable exchangeAgentsTable =
+      $ExchangeAgentsTableTable(this);
   late final $TransactionsTableTable transactionsTable =
       $TransactionsTableTable(this);
   @override
@@ -1518,6 +1884,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     categoriesTable,
     employersTable,
+    exchangeAgentsTable,
     transactionsTable,
   ];
 }
@@ -2058,6 +2425,213 @@ typedef $$EmployersTableTableProcessedTableManager =
       EmployersTableData,
       PrefetchHooks Function()
     >;
+typedef $$ExchangeAgentsTableTableCreateCompanionBuilder =
+    ExchangeAgentsTableCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> phone,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ExchangeAgentsTableTableUpdateCompanionBuilder =
+    ExchangeAgentsTableCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> phone,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ExchangeAgentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ExchangeAgentsTableTable> {
+  $$ExchangeAgentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExchangeAgentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExchangeAgentsTableTable> {
+  $$ExchangeAgentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExchangeAgentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExchangeAgentsTableTable> {
+  $$ExchangeAgentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ExchangeAgentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExchangeAgentsTableTable,
+          ExchangeAgentsTableData,
+          $$ExchangeAgentsTableTableFilterComposer,
+          $$ExchangeAgentsTableTableOrderingComposer,
+          $$ExchangeAgentsTableTableAnnotationComposer,
+          $$ExchangeAgentsTableTableCreateCompanionBuilder,
+          $$ExchangeAgentsTableTableUpdateCompanionBuilder,
+          (
+            ExchangeAgentsTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $ExchangeAgentsTableTable,
+              ExchangeAgentsTableData
+            >,
+          ),
+          ExchangeAgentsTableData,
+          PrefetchHooks Function()
+        > {
+  $$ExchangeAgentsTableTableTableManager(
+    _$AppDatabase db,
+    $ExchangeAgentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ExchangeAgentsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$ExchangeAgentsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$ExchangeAgentsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExchangeAgentsTableCompanion(
+                id: id,
+                name: name,
+                phone: phone,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> phone = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ExchangeAgentsTableCompanion.insert(
+                id: id,
+                name: name,
+                phone: phone,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExchangeAgentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExchangeAgentsTableTable,
+      ExchangeAgentsTableData,
+      $$ExchangeAgentsTableTableFilterComposer,
+      $$ExchangeAgentsTableTableOrderingComposer,
+      $$ExchangeAgentsTableTableAnnotationComposer,
+      $$ExchangeAgentsTableTableCreateCompanionBuilder,
+      $$ExchangeAgentsTableTableUpdateCompanionBuilder,
+      (
+        ExchangeAgentsTableData,
+        BaseReferences<
+          _$AppDatabase,
+          $ExchangeAgentsTableTable,
+          ExchangeAgentsTableData
+        >,
+      ),
+      ExchangeAgentsTableData,
+      PrefetchHooks Function()
+    >;
 typedef $$TransactionsTableTableCreateCompanionBuilder =
     TransactionsTableCompanion Function({
       required String id,
@@ -2072,6 +2646,7 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
       Value<String?> toCurrency,
       Value<double?> toAmount,
       Value<String?> employerId,
+      Value<String?> agentId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -2090,6 +2665,7 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String?> toCurrency,
       Value<double?> toAmount,
       Value<String?> employerId,
+      Value<String?> agentId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -2195,6 +2771,11 @@ class $$TransactionsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get agentId => $composableBuilder(
+    column: $table.agentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -2293,6 +2874,11 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get agentId => $composableBuilder(
+    column: $table.agentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2377,6 +2963,9 @@ class $$TransactionsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get agentId =>
+      $composableBuilder(column: $table.agentId, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2458,6 +3047,7 @@ class $$TransactionsTableTableTableManager
                 Value<String?> toCurrency = const Value.absent(),
                 Value<double?> toAmount = const Value.absent(),
                 Value<String?> employerId = const Value.absent(),
+                Value<String?> agentId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2474,6 +3064,7 @@ class $$TransactionsTableTableTableManager
                 toCurrency: toCurrency,
                 toAmount: toAmount,
                 employerId: employerId,
+                agentId: agentId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2492,6 +3083,7 @@ class $$TransactionsTableTableTableManager
                 Value<String?> toCurrency = const Value.absent(),
                 Value<double?> toAmount = const Value.absent(),
                 Value<String?> employerId = const Value.absent(),
+                Value<String?> agentId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -2508,6 +3100,7 @@ class $$TransactionsTableTableTableManager
                 toCurrency: toCurrency,
                 toAmount: toAmount,
                 employerId: employerId,
+                agentId: agentId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2589,6 +3182,8 @@ class $AppDatabaseManager {
       $$CategoriesTableTableTableManager(_db, _db.categoriesTable);
   $$EmployersTableTableTableManager get employersTable =>
       $$EmployersTableTableTableManager(_db, _db.employersTable);
+  $$ExchangeAgentsTableTableTableManager get exchangeAgentsTable =>
+      $$ExchangeAgentsTableTableTableManager(_db, _db.exchangeAgentsTable);
   $$TransactionsTableTableTableManager get transactionsTable =>
       $$TransactionsTableTableTableManager(_db, _db.transactionsTable);
 }

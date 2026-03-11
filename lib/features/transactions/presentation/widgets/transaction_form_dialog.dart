@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mis_finanzas/core/constants/currencies.dart';
 import 'package:mis_finanzas/features/categories/domain/entities/category.dart';
 import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
-import 'package:mis_finanzas/features/employers/domain/entities/employer.dart';
 import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
+import 'package:mis_finanzas/features/exchange_agents/domain/entities/exchange_agent.dart';
+import 'package:mis_finanzas/features/exchange_agents/presentation/providers/exchange_agents_provider.dart';
+import 'package:mis_finanzas/injection.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -36,6 +38,8 @@ class _TransactionFormDialogState
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   Category? _selectedCategory;
   String? _employerId;
+  final _agentNameController = TextEditingController();
+  bool _agentNameResolved = false;
   DateTime _selectedDate = DateTime.now();
   Currency _selectedCurrency = kSupportedCurrencies.first;
   Currency _toCurrency = kSupportedCurrencies.length > 1
@@ -68,6 +72,7 @@ class _TransactionFormDialogState
                 orElse: () => kSupportedCurrencies[1]);
       }
       _employerId = t.employerId;
+      // Agent name will be resolved in _buildForm once agents stream loads
       // Note: _selectedCategory will be set in build() after categories load
     }
   }
@@ -78,6 +83,7 @@ class _TransactionFormDialogState
     _amountController.dispose();
     _toAmountController.dispose();
     _notesController.dispose();
+    _agentNameController.dispose();
     super.dispose();
   }
 
@@ -103,9 +109,44 @@ class _TransactionFormDialogState
     setState(() => _isSaving = true);
 
     final now = DateTime.now();
+
+    // Resolve agent: find existing by name (case-insensitive) or create new.
+    String? agentId;
+    if (_type == TransactionType.exchange) {
+      final agentName = _agentNameController.text.trim();
+      if (agentName.isNotEmpty) {
+        final existingAgents =
+            ref.read(exchangeAgentsStreamProvider).valueOrNull ?? [];
+        final match = existingAgents
+            .where((a) =>
+                a.name.toLowerCase() == agentName.toLowerCase())
+            .firstOrNull;
+        if (match != null) {
+          agentId = match.id;
+        } else {
+          final newAgent = ExchangeAgent(
+            id: const Uuid().v4(),
+            name: agentName,
+            createdAt: now,
+          );
+          await ref.read(createExchangeAgentProvider).execute(newAgent);
+          agentId = newAgent.id;
+        }
+      }
+    }
+
+    final defaultDescription = switch (_type) {
+      TransactionType.income => 'Ingreso',
+      TransactionType.exchange => 'Cambio',
+      _ => 'Gasto',
+    };
+    final description = _descriptionController.text.trim().isEmpty
+        ? defaultDescription
+        : _descriptionController.text.trim();
+
     final transaction = Transaction(
       id: _isEditing ? widget.transaction!.id : const Uuid().v4(),
-      description: _descriptionController.text.trim(),
+      description: description,
       amount: double.parse(_amountController.text.trim()),
       currency: _selectedCurrency.code,
       type: _type,
@@ -125,6 +166,7 @@ class _TransactionFormDialogState
           ? double.parse(_toAmountController.text.trim())
           : null,
       employerId: _employerId,
+      agentId: agentId,
     );
 
     final notifier = ref.read(transactionsNotifierProvider.notifier);
@@ -140,6 +182,7 @@ class _TransactionFormDialogState
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesStreamProvider);
+    final agents = ref.watch(exchangeAgentsStreamProvider).valueOrNull ?? [];
 
     return Dialog(
       child: ConstrainedBox(
@@ -147,7 +190,7 @@ class _TransactionFormDialogState
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: categoriesAsync.when(
-            data: (categories) => _buildForm(context, categories),
+            data: (categories) => _buildForm(context, categories, agents),
             loading: () => const SizedBox(
               height: 200,
               child: Center(child: CircularProgressIndicator()),
@@ -159,7 +202,21 @@ class _TransactionFormDialogState
     );
   }
 
-  Widget _buildForm(BuildContext context, List<Category> allCategories) {
+  Widget _buildForm(BuildContext context, List<Category> allCategories,
+      List<ExchangeAgent> agents) {
+    // Pre-fill agent name for edit mode once agents are loaded
+    if (_isEditing && !_agentNameResolved && agents.isNotEmpty) {
+      final originalAgentId = widget.transaction!.agentId;
+      if (originalAgentId != null) {
+        final agent =
+            agents.where((a) => a.id == originalAgentId).firstOrNull;
+        if (agent != null) _agentNameController.text = agent.name;
+      }
+      _agentNameResolved = true;
+    } else if (!_agentNameResolved && !_isEditing) {
+      _agentNameResolved = true;
+    }
+
     // Pre-fill category when editing
     if (_isEditing && _selectedCategory == null && widget.transaction!.categoryId != null) {
       try {
@@ -211,6 +268,7 @@ class _TransactionFormDialogState
                 _type = value.first;
                 _selectedCategory = null;
                 _employerId = null;
+                _agentNameController.clear();
               }),
             ),
             const SizedBox(height: 12),
@@ -239,11 +297,9 @@ class _TransactionFormDialogState
             TextFormField(
               controller: _descriptionController,
               decoration: const InputDecoration(
-                labelText: 'Descripción',
+                labelText: 'Descripción (opcional)',
                 border: OutlineInputBorder(),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
               autofocus: true,
             ),
             const SizedBox(height: 12),
@@ -272,6 +328,39 @@ class _TransactionFormDialogState
                     setState(() => _selectedCurrency = c),
               ),
             const SizedBox(height: 12),
+
+            // Agent text field with autocomplete — only for exchange type
+            if (isExchange) ...[
+              Autocomplete<ExchangeAgent>(
+                key: ValueKey('agent_$_agentNameResolved'),
+                initialValue:
+                    TextEditingValue(text: _agentNameController.text),
+                optionsBuilder: (textEditingValue) {
+                  final query = textEditingValue.text.toLowerCase();
+                  if (query.isEmpty) return agents;
+                  return agents.where(
+                      (a) => a.name.toLowerCase().contains(query));
+                },
+                displayStringForOption: (a) => a.name,
+                fieldViewBuilder:
+                    (context, controller, focusNode, onSubmit) {
+                  controller.addListener(
+                      () => _agentNameController.text = controller.text);
+                  return TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    decoration: const InputDecoration(
+                      labelText: 'Agente (opcional)',
+                      border: OutlineInputBorder(),
+                    ),
+                  );
+                },
+                onSelected: (agent) {
+                  _agentNameController.text = agent.name;
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
 
             // Category — hidden for exchanges
             if (!isExchange) ...[
@@ -452,6 +541,7 @@ class _CurrencyAmountRow extends StatelessWidget {
     );
   }
 }
+
 
 /// Employer dropdown shown for salary transactions.
 class _EmployerDropdown extends ConsumerWidget {

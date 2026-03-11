@@ -17,6 +17,14 @@ import 'features/employers/domain/usecases/create_employer.dart';
 import 'features/employers/domain/usecases/delete_employer.dart';
 import 'features/employers/domain/usecases/get_employers.dart';
 import 'features/employers/domain/usecases/update_employer.dart';
+import 'features/exchange_agents/data/datasources/drift_exchange_agent_datasource.dart';
+import 'features/exchange_agents/data/datasources/exchange_agent_datasource.dart';
+import 'features/exchange_agents/data/repositories/exchange_agent_repository_impl.dart';
+import 'features/exchange_agents/domain/repositories/exchange_agent_repository.dart';
+import 'features/exchange_agents/domain/usecases/create_exchange_agent.dart';
+import 'features/exchange_agents/domain/usecases/delete_exchange_agent.dart';
+import 'features/exchange_agents/domain/usecases/get_exchange_agents.dart';
+import 'features/exchange_agents/domain/usecases/update_exchange_agent.dart';
 import 'features/transactions/data/datasources/drift_transaction_datasource.dart';
 import 'features/transactions/data/datasources/transaction_datasource.dart';
 import 'features/transactions/data/repositories/transaction_repository_impl.dart';
@@ -105,4 +113,28 @@ final updateEmployerProvider = Provider<UpdateEmployer>((ref) {
 
 final deleteEmployerProvider = Provider<DeleteEmployer>((ref) {
   return DeleteEmployer(ref.read(employerRepositoryProvider));
+});
+
+final exchangeAgentDataSourceProvider = Provider<ExchangeAgentDataSource>((ref) {
+  return DriftExchangeAgentDataSource(ref.read(databaseProvider));
+});
+
+final exchangeAgentRepositoryProvider = Provider<ExchangeAgentRepository>((ref) {
+  return ExchangeAgentRepositoryImpl(ref.read(exchangeAgentDataSourceProvider));
+});
+
+final getExchangeAgentsProvider = Provider<GetExchangeAgents>((ref) {
+  return GetExchangeAgents(ref.read(exchangeAgentRepositoryProvider));
+});
+
+final createExchangeAgentProvider = Provider<CreateExchangeAgent>((ref) {
+  return CreateExchangeAgent(ref.read(exchangeAgentRepositoryProvider));
+});
+
+final updateExchangeAgentProvider = Provider<UpdateExchangeAgent>((ref) {
+  return UpdateExchangeAgent(ref.read(exchangeAgentRepositoryProvider));
+});
+
+final deleteExchangeAgentProvider = Provider<DeleteExchangeAgent>((ref) {
+  return DeleteExchangeAgent(ref.read(exchangeAgentRepositoryProvider));
 });

@@ -7,6 +7,7 @@ import 'package:mis_finanzas/core/constants/currencies.dart';
 import 'package:mis_finanzas/core/services/excel_export_service.dart';
 import 'package:mis_finanzas/features/categories/presentation/providers/categories_provider.dart';
 import 'package:mis_finanzas/features/employers/presentation/providers/employers_provider.dart';
+import 'package:mis_finanzas/features/exchange_agents/presentation/providers/exchange_agents_provider.dart';
 import 'package:mis_finanzas/features/transactions/domain/entities/transaction.dart';
 import 'package:mis_finanzas/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:mis_finanzas/features/transactions/presentation/widgets/transaction_form_dialog.dart';
@@ -36,6 +37,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
   double? _minAmount;
   double? _maxAmount;
   String? _filterEmployerId;
+  String? _filterAgentId;
   bool _showFilters = false;
 
   // Sort
@@ -59,6 +61,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
     if (_filterCurrency != null) n++;
     if (_minAmount != null || _maxAmount != null) n++;
     if (_filterEmployerId != null) n++;
+    if (_filterAgentId != null) n++;
     return n;
   }
 
@@ -70,6 +73,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
         _minAmount = null;
         _maxAmount = null;
         _filterEmployerId = null;
+        _filterAgentId = null;
       });
 
   Future<void> _exportToExcel(List<Transaction> transactions) async {
@@ -166,6 +170,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
       if (_filterEmployerId != null && t.employerId != _filterEmployerId) {
         return false;
       }
+      if (_filterAgentId != null && t.agentId != _filterAgentId) return false;
       return true;
     }).toList();
 
@@ -187,6 +192,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
     final showCategory = tabIndex != 3 && tabIndex != 4;
     // Employer filter not relevant for "Cambios"
     final showEmployer = tabIndex != 4;
+    // Agent filter only for "Todas" and "Cambios"
+    final showAgent = tabIndex == 0 || tabIndex == 4;
     // Limit category list to the type shown in each tab (null = show all)
     final categoryTypeFilter = switch (tabIndex) {
       1 => TransactionType.expense,
@@ -299,9 +306,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
                     minAmount: _minAmount,
                     maxAmount: _maxAmount,
                     employerId: _filterEmployerId,
+                    agentId: _filterAgentId,
                     showCategory: showCategory,
                     categoryTypeFilter: categoryTypeFilter,
                     showEmployer: showEmployer,
+                    showAgent: showAgent,
                     hasActiveFilters: _activeFilterCount > 0,
                     onDateChanged: (from, to) =>
                         setState(() { _dateFrom = from; _dateTo = to; }),
@@ -313,6 +322,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
                         setState(() { _minAmount = min; _maxAmount = max; }),
                     onEmployerChanged: (v) =>
                         setState(() => _filterEmployerId = v),
+                    onAgentChanged: (v) =>
+                        setState(() => _filterAgentId = v),
                     onClear: _clearFilters,
                   )
                 : const SizedBox.shrink(),
@@ -415,15 +426,18 @@ class _FiltersPanel extends ConsumerWidget {
   final double? minAmount;
   final double? maxAmount;
   final String? employerId;
+  final String? agentId;
   final bool showCategory;
   final TransactionType? categoryTypeFilter;
   final bool showEmployer;
+  final bool showAgent;
   final bool hasActiveFilters;
   final void Function(DateTime?, DateTime?) onDateChanged;
   final ValueChanged<String?> onCategoryChanged;
   final ValueChanged<String?> onCurrencyChanged;
   final void Function(double?, double?) onAmountChanged;
   final ValueChanged<String?> onEmployerChanged;
+  final ValueChanged<String?> onAgentChanged;
   final VoidCallback onClear;
 
   const _FiltersPanel({
@@ -434,15 +448,18 @@ class _FiltersPanel extends ConsumerWidget {
     required this.minAmount,
     required this.maxAmount,
     required this.employerId,
+    required this.agentId,
     required this.showCategory,
     required this.categoryTypeFilter,
     required this.showEmployer,
+    required this.showAgent,
     required this.hasActiveFilters,
     required this.onDateChanged,
     required this.onCategoryChanged,
     required this.onCurrencyChanged,
     required this.onAmountChanged,
     required this.onEmployerChanged,
+    required this.onAgentChanged,
     required this.onClear,
   });
 
@@ -453,6 +470,7 @@ class _FiltersPanel extends ConsumerWidget {
         ? allCategories
         : allCategories.where((c) => c.type == categoryTypeFilter).toList();
     final employers = ref.watch(employersStreamProvider).valueOrNull ?? [];
+    final agents = ref.watch(exchangeAgentsStreamProvider).valueOrNull ?? [];
 
     return Material(
       elevation: 2,
@@ -504,6 +522,16 @@ class _FiltersPanel extends ConsumerWidget {
                         DropdownMenuItem(value: e.id, child: Text(e.name)))
                     .toList(),
                 onChanged: onEmployerChanged,
+              ),
+            if (showAgent && agents.isNotEmpty)
+              _DropdownFilter<String>(
+                label: 'Agente',
+                value: agents.any((a) => a.id == agentId) ? agentId : null,
+                items: agents
+                    .map((a) =>
+                        DropdownMenuItem(value: a.id, child: Text(a.name)))
+                    .toList(),
+                onChanged: onAgentChanged,
               ),
             if (hasActiveFilters)
               TextButton.icon(
@@ -783,6 +811,10 @@ class _TransactionTile extends ConsumerWidget {
 
   Widget _buildExchangeTile(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final agents = ref.watch(exchangeAgentsStreamProvider).valueOrNull ?? [];
+    final agent = transaction.agentId != null
+        ? agents.where((a) => a.id == transaction.agentId).firstOrNull
+        : null;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
@@ -801,7 +833,8 @@ class _TransactionTile extends ConsumerWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}',
+            '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'
+            '${agent != null ? ' · ${agent.name}' : ''}',
           ),
         ],
       ),
@@ -848,10 +881,13 @@ class _TransactionTile extends ConsumerWidget {
   Future<void> _showDetailsDialog(BuildContext context, WidgetRef ref) async {
     final categories = ref.read(categoriesStreamProvider).valueOrNull ?? [];
     final employers = ref.read(employersStreamProvider).valueOrNull ?? [];
+    final agents = ref.read(exchangeAgentsStreamProvider).valueOrNull ?? [];
     final category =
         categories.where((c) => c.id == transaction.categoryId).firstOrNull;
     final employer =
         employers.where((e) => e.id == transaction.employerId).firstOrNull;
+    final agent =
+        agents.where((a) => a.id == transaction.agentId).firstOrNull;
 
     final typeLabel = switch (transaction.type) {
       TransactionType.income => 'Ingreso',
@@ -882,6 +918,7 @@ class _TransactionTile extends ConsumerWidget {
                   '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}'),
               if (category != null) _DetailRow('Categoría', category.name),
               if (employer != null) _DetailRow('Empleador', employer.name),
+              if (agent != null) _DetailRow('Agente', agent.name),
               if (transaction.isExchange) ...[
                 _DetailRow('A moneda', transaction.toCurrency ?? ''),
                 _DetailRow('A monto',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mis_finanzas/features/categories/presentation/screens/categories_screen.dart';
 import 'package:mis_finanzas/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:mis_finanzas/features/exchange_agents/presentation/screens/exchange_agents_screen.dart';
 import 'package:mis_finanzas/features/employers/presentation/screens/employers_screen.dart';
 import 'package:mis_finanzas/features/transactions/presentation/screens/transactions_screen.dart';
 
@@ -13,6 +14,7 @@ class AppRoutes {
   static const transactions = '/transactions';
   static const categories = '/categories';
   static const employers = '/employers';
+  static const agents = '/agents';
 }
 
 final appRouter = GoRouter(
@@ -37,6 +39,10 @@ final appRouter = GoRouter(
           path: AppRoutes.employers,
           builder: (context, state) => const EmployersScreen(),
         ),
+        GoRoute(
+          path: AppRoutes.agents,
+          builder: (context, state) => const ExchangeAgentsScreen(),
+        ),
       ],
     ),
   ],
@@ -52,6 +58,7 @@ class _AppShell extends StatelessWidget {
     if (location.startsWith(AppRoutes.transactions)) return 1;
     if (location.startsWith(AppRoutes.categories)) return 2;
     if (location.startsWith(AppRoutes.employers)) return 3;
+    if (location.startsWith(AppRoutes.agents)) return 4;
     return 0;
   }
 
@@ -72,6 +79,8 @@ class _AppShell extends StatelessWidget {
                   context.go(AppRoutes.categories);
                 case 3:
                   context.go(AppRoutes.employers);
+                case 4:
+                  context.go(AppRoutes.agents);
               }
             },
             labelType: NavigationRailLabelType.all,
@@ -95,6 +104,11 @@ class _AppShell extends StatelessWidget {
                 icon: Icon(Icons.business_outlined),
                 selectedIcon: Icon(Icons.business),
                 label: Text('Empleadores'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.currency_exchange_outlined),
+                selectedIcon: Icon(Icons.currency_exchange),
+                label: Text('Agentes'),
               ),
             ],
           ),

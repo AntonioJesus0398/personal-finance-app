@@ -4,12 +4,18 @@ A cross-platform personal finance management desktop application built with Flut
 
 ## Features
 
-- Record income and expense transactions
-- Categorize transactions
-- Dashboard with financial summary
-- Charts and reports *(coming soon)*
-- Export to Excel *(coming soon)*
-- Local SQLite database (no cloud required)
+- Record income, expense, and currency exchange transactions
+- Multi-currency support with from/to currency on exchanges
+- Categorize transactions (expense and income categories)
+- Manage employers and link them to salary transactions
+- Manage exchange agents and link them to exchange transactions
+  - Autocomplete field: creates a new agent if the name doesn't exist yet
+- Filter transactions by type, category, date range, employer, and agent
+- Dashboard with financial summary, balance, and charts
+- Export transactions to Excel
+- Local SQLite database — no cloud, no account required
+- Cash / digital payment method tracking
+- Optional description with type-based defaults (Gasto / Ingreso / Cambio)
 
 ## Tech Stack
 
@@ -21,30 +27,42 @@ A cross-platform personal finance management desktop application built with Flut
 | Navigation | GoRouter |
 | Charts | fl_chart |
 | Excel Export | excel |
+| ID generation | uuid |
 
 ## Architecture
 
-Clean Architecture with Repository Pattern:
+Clean Architecture with Repository Pattern. Each feature is self-contained:
 
 ```
 lib/
-├── core/                   → Shared utilities, theme, base classes
+├── core/                   → Shared utilities, theme, base classes, error types
 ├── features/
 │   ├── transactions/
-│   │   ├── domain/         → Entities, repository contracts, use cases
-│   │   ├── data/           → Drift datasources, repository implementations
-│   │   └── presentation/   → Riverpod providers, screens, widgets
+│   │   ├── domain/         → Entity, repository contract, use cases
+│   │   ├── data/           → Drift datasource, repository implementation, mapper
+│   │   └── presentation/   → Riverpod providers, screen, form dialog
 │   ├── categories/
+│   │   ├── domain/
+│   │   ├── data/
+│   │   └── presentation/
+│   ├── employers/
+│   │   ├── domain/
+│   │   ├── data/
+│   │   └── presentation/
+│   ├── exchange_agents/
 │   │   ├── domain/
 │   │   ├── data/
 │   │   └── presentation/
 │   └── dashboard/
 │       └── presentation/
-├── database/               → Drift database definition and tables
+├── database/               → AppDatabase (Drift) + table definitions
 └── injection.dart          → Dependency injection via Riverpod providers
 ```
 
-The database layer is fully swappable — to migrate to a different database, implement a new `DataSource` class and update `injection.dart`.
+The database layer is fully swappable — to migrate to a different database,
+implement a new `DataSource` class and update `injection.dart`.
+
+Current schema version: **6**
 
 ## Getting Started
 
@@ -60,33 +78,32 @@ The database layer is fully swappable — to migrate to a different database, im
 flutter pub get
 
 # Generate Drift code
-dart run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 # Run on Windows
 flutter run -d windows
 
 # Run on macOS
 flutter run -d macos
-
-# Run on Linux
-flutter run -d linux
 ```
 
 ## Testing
 
 ```bash
-# Unit tests
+# Unit tests (use cases, mappers, datasources, repository impls)
 flutter test test/unit/
 
-# Functional (widget) tests
+# Functional tests (widget tests for forms and screens)
 flutter test test/functional/
 
-# All tests with coverage
-flutter test --coverage
+# All tests
+flutter test
 
-# E2E tests
-flutter test integration_test/
+# With coverage report
+flutter test --coverage
 ```
+
+153 tests as of the last update.
 
 ## Development
 
@@ -99,14 +116,18 @@ flutter test integration_test/
 
 ### Adding a new feature
 
-1. Define entities in `domain/entities/`
+1. Define entity in `domain/entities/` (extend `Equatable`)
 2. Define repository contract in `domain/repositories/`
-3. Implement use cases in `domain/usecases/`
-4. Implement datasource in `data/datasources/`
-5. Implement repository in `data/repositories/`
-6. Register providers in `injection.dart`
-7. Build UI in `presentation/`
-8. Write tests for each layer
+3. Implement use cases in `domain/usecases/` (one per file)
+4. Define Drift table in `database/tables/` and add it to `AppDatabase`
+5. Bump `schemaVersion` and add migration in `app_database.dart`
+6. Run `dart run build_runner build --delete-conflicting-outputs`
+7. Implement datasource interface and Drift implementation
+8. Implement mapper extensions (`toEntity`, `toCompanion`, `toUpdateCompanion`)
+9. Implement repository in `data/repositories/`
+10. Register providers in `injection.dart`
+11. Build UI in `presentation/` (providers → screen → widgets)
+12. Write tests for each layer (see Testing Rules in `CLAUDE.md`)
 
 ### Regenerate database code
 
